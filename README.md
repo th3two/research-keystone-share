@@ -33,31 +33,35 @@ Research Keystone is a **Claude Code plugin** that gives you a complete research
 
 ## Install
 
-### 1. Clone the repo
+No clone required. In any Claude Code session (any directory):
 
-```bash
-git clone <this-repo> ~/research/research-keystone
-```
-
-### 2. Register the local marketplace
-
-In any Claude Code session (any directory):
+### 1. Add the marketplace from GitHub
 
 ```
-/plugin marketplace add ~/research/research-keystone
+/plugin marketplace add th3two/research-keystone-share
 ```
 
 The repo doubles as a single-plugin marketplace — its `.claude-plugin/marketplace.json` lists the keystone plugin alongside `.claude-plugin/plugin.json`.
 
-### 3. Install the plugin
+### 2. Install the plugin
 
 ```
 /plugin install research-keystone@research-keystone
 ```
 
-(`<plugin-name>@<marketplace-name>` — both happen to be `research-keystone` in this case.)
+(`<plugin-name>@<marketplace-name>` — both are `research-keystone`. The marketplace name comes from `marketplace.json`'s `name` field, not the repo name.)
 
 That's it. The plugin is now permanent across all sessions. Skills, agents, hooks, and slash commands are available in any directory you open Claude in. Verify with `/ks-help`.
+
+### Local clone (alternative)
+
+If you'd rather work from a local checkout:
+
+```bash
+git clone https://github.com/th3two/research-keystone-share ~/research/research-keystone
+```
+
+Then `/plugin marketplace add ~/research/research-keystone` and install as above.
 
 ### Updating the plugin
 
