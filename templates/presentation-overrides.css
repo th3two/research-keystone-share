@@ -1,0 +1,42 @@
+/* ===========================================
+   KEYSTONE PRESENTATION OVERRIDES
+   Loaded AFTER viewport-base.css to increase
+   screen utilization (~25% scale-up on fonts,
+   spacing, and containers).
+   =========================================== */
+
+:root {
+    /* Titles: ~25% larger preferred and max values */
+    --title-size: clamp(1.8rem, 6.25vw, 5rem);
+    --h2-size: clamp(1.5rem, 4.4vw, 3.1rem);
+    --h3-size: clamp(1.2rem, 3.1vw, 2.2rem);
+
+    /* Body text: ~25% larger */
+    --body-size: clamp(0.9rem, 1.9vw, 1.4rem);
+    --small-size: clamp(0.8rem, 1.25vw, 1.1rem);
+
+    /* Tighter padding to reclaim space for larger text */
+    --slide-padding: clamp(1rem, 3vw, 3rem);
+    --content-gap: clamp(0.5rem, 1.5vw, 1.5rem);
+}
+
+/* Wider containers to use more horizontal space */
+.card, .container, .content-box {
+    max-width: min(94vw, 1300px);
+    max-height: min(85vh, 800px);
+}
+
+/* Short viewports: maintain the scale-up ratio */
+@media (max-height: 700px) {
+    :root {
+        --title-size: clamp(1.5rem, 5.6vw, 3.1rem);
+        --h2-size: clamp(1.2rem, 3.75vw, 2.2rem);
+    }
+}
+
+@media (max-height: 600px) {
+    :root {
+        --title-size: clamp(1.3rem, 5vw, 2.5rem);
+        --body-size: clamp(0.85rem, 1.5vw, 1.2rem);
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "target_id": "{Q-ID or T-ID}",
+  "target_type": "{question | thesis}",
+  "mode": "{investigate | review}",
+  "initial_question": "{the question text being debated}",
+  "created": "{YYYY-MM-DD HH:MM:SSZ}",
+  "current_pass": 1,
+  "status": "{in_progress | complete | abandoned}",
+  "passes": [
+    {
+      "pass": 1,
+      "agents_run": [],
+      "arbiter_lean": null,
+      "user_decision": null,
+      "started": null,
+      "completed": null
+    }
+  ],
+  "complete_sentinel_written": false
+}

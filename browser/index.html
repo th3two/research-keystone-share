@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="static/vendor/js-yaml.min.js"></script>
+<script src="static/vendor/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="static/lib/cytoscape.min.js"></script>
+<script src="static/lib/layout-base.js"></script>
+<script src="static/lib/cose-base.js"></script>
+<script src="static/lib/cytoscape-cose-bilkent.js"></script>
+<script src="static/lib/dagre.min.js"></script>
+<script src="static/lib/cytoscape-dagre.js"></script>
+<link rel="stylesheet" href="static/app.css">
+</head>
+<body>
+
+<div id="app">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h1 class="logo">Research Browser</h1>
+      <button id="open-dir-btn" title="Open research directory">Open Directory</button>
+    </div>
+
+    <div id="domain-selector-wrap" class="hidden">
+      <select id="domain-selector"></select>
+    </div>
+
+    <div id="search-wrap" class="hidden">
+      <input type="text" id="search-input" placeholder="Search files..." autocomplete="off">
+      <div id="search-results" class="hidden"></div>
+    </div>
+
+    <nav id="file-tree"></nav>
+  </aside>
+
+  <!-- Main content -->
+  <main id="main">
+    <div id="breadcrumbs"></div>
+    <div id="view-toggle" class="hidden">
+      <button id="btn-doc-view" class="active" title="Document view">Doc</button>
+      <button id="btn-graph-view" title="Graph view">Graph</button>
+    </div>
+    <div id="content">
+      <div id="welcome">
+        <h2>Research Browser</h2>
+        <p>Select the folder containing <code>research-keystone/</code> and your domain repos.</p>
+        <p class="text-dim">Chrome or Edge required (File System Access API).</p>
+      </div>
+    </div>
+    <div id="graph-container" class="hidden">
+      <div id="graph-toolbar">
+        <div class="graph-filters">
+          <button class="graph-type-btn active" data-type="T" title="Thesis points">T</button>
+          <button class="graph-type-btn active" data-type="Q" title="Open questions">Q</button>
+          <button class="graph-type-btn active" data-type="D" title="Decisions">D</button>
+        </div>
+        <div id="graph-domain-legend" class="graph-domain-legend"></div>
+        <button id="graph-fit-btn" title="Fit to screen">Fit</button>
+        <input id="graph-search" type="text" placeholder="Search nodes..." autocomplete="off">
+      </div>
+      <div id="graph-cy"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Quick Jump Modal (Cmd+K) -->
+<div id="quick-jump-overlay" class="hidden">
+  <div id="quick-jump-modal">
+    <input type="text" id="quick-jump-input" placeholder="Jump to ID (e.g. T-TKN-5)..." autocomplete="off">
+    <div id="quick-jump-results"></div>
+  </div>
+</div>
+
+<!-- Edit Record Modal -->
+<div id="edit-overlay" class="hidden">
+  <div id="edit-modal">
+    <div id="edit-modal-header">
+      <span id="edit-modal-title"></span>
+      <button id="edit-modal-close">&times;</button>
+    </div>
+    <div id="edit-modal-body"></div>
+    <div id="edit-modal-footer">
+      <button id="edit-cancel-btn">Cancel</button>
+      <button id="edit-save-btn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Diagram Zoom Modal -->
+<div id="diagram-overlay" class="hidden">
+  <div id="diagram-modal">
+    <div id="diagram-modal-header">
+      <span id="diagram-modal-title">Diagram</span>
+      <div id="diagram-zoom-controls">
+        <button id="diagram-zoom-in" title="Zoom in">+</button>
+        <span id="diagram-zoom-level">100%</span>
+        <button id="diagram-zoom-out" title="Zoom out">&minus;</button>
+        <button id="diagram-zoom-fit" title="Fit to view">Fit</button>
+      </div>
+      <button id="diagram-modal-close">&times;</button>
+    </div>
+    <div id="diagram-modal-body"></div>
+  </div>
+</div>
+
+<script src="static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--
+  Keystone System Design Presentation
+  Domain:    {{domain_name}}
+  Prefix:    {{PREFIX}}
+  Generated: {{YYYY-MM-DD}}
+  Sources:   {{source_files}}
+  PRD:       {{prd_version}}
+-->
+<title>{{system_name}} — System Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+<style>
+/* ============================================
+   1. VARIABLES & RESET
+   ============================================ */
+:root {
+  /* Core palette — matches keystone presentation template */
+  --bg:          #06060e;
+  --bg-surface:  #0c0c18;
+  --bg-card:     #10101f;
+  --border:      #1a1a2e;
+  --border-glow: #1e1e3a;
+  --text:        #e2e2ef;
+  --text-dim:    #7a7a95;
+  --text-muted:  #50506a;
+
+  /* Accent palette */
+  --accent:      #4df0ff;
+  --accent-dim:  rgba(77, 240, 255, 0.15);
+  --accent-glow: rgba(77, 240, 255, 0.25);
+
+  /* Semantic colors */
+  --warm:        #ff6b4a;
+  --warm-dim:    rgba(255, 107, 74, 0.15);
+  --purple:      #a78bfa;
+  --purple-dim:  rgba(167, 139, 250, 0.15);
+  --green:       #34d399;
+  --green-dim:   rgba(52, 211, 153, 0.15);
+  --yellow:      #fbbf24;
+  --yellow-dim:  rgba(251, 191, 36, 0.15);
+
+  /* Layout */
+  --sidebar-w:     260px;
+  --sidebar-w-collapsed: 48px;
+  --content-max-w: 1400px;
+  --content-pad:   clamp(24px, 4vw, 64px);
+  --section-gap:   clamp(48px, 6vh, 80px);
+}
+
+/* Light theme */
+[data-theme="light"] {
+  --bg:          #f8f9fc;
+  --bg-surface:  #ffffff;
+  --bg-card:     #ffffff;
+  --border:      #e2e4ea;
+  --border-glow: #d0d3db;
+  --text:        #1a1c24;
+  --text-dim:    #4a4e5a;
+  --text-muted:  #8b8fa0;
+  --accent:      #0891b2;
+  --accent-dim:  rgba(8, 145, 178, 0.08);
+  --accent-glow: rgba(8, 145, 178, 0.15);
+  --warm:        #dc2626;
+  --warm-dim:    rgba(220, 38, 38, 0.08);
+  --purple:      #7c3aed;
+  --purple-dim:  rgba(124, 58, 237, 0.08);
+  --green:       #059669;
+  --green-dim:   rgba(5, 150, 105, 0.08);
+  --yellow:      #d97706;
+  --yellow-dim:  rgba(217, 119, 6, 0.08);
+}
+[data-theme="light"] body::before { display: none; }
+[data-theme="light"] .content-header { background: rgba(248, 249, 252, 0.9); }
+[data-theme="light"] .sidebar { box-shadow: 2px 0 8px rgba(0,0,0,0.06); border-right-color: var(--border); }
+[data-theme="light"] .code-block pre { background: #f5f7fa !important; }
+[data-theme="light"] .data-table th { background: var(--bg); }
+[data-theme="light"] .xref-tooltip { box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+[data-theme="light"] .ref-panel { box-shadow: -8px 0 32px rgba(0,0,0,0.1); }
+[data-theme="light"] .diagram-overlay { background: rgba(0,0,0,0.4); }
+/* Prism light overrides */
+[data-theme="light"] .token.comment, [data-theme="light"] .token.prolog { color: #6b7280; }
+[data-theme="light"] .token.keyword { color: #7c3aed; }
+[data-theme="light"] .token.string { color: #059669; }
+[data-theme="light"] .token.function { color: #0891b2; }
+[data-theme="light"] .token.number { color: #d97706; }
+[data-theme="light"] .token.operator { color: #dc2626; }
+[data-theme="light"] .token.class-name { color: #0891b2; }
+[data-theme="light"] .token.punctuation { color: #4a4e5a; }
+/* State diagram overrides — Mermaid 10 stateDiagram-v2 */
+[data-theme="light"] .statediagram-state rect,
+[data-theme="light"] .stateGroup rect,
+[data-theme="light"] [id*="statediagram"] .basic rect,
+[data-theme="light"] [id*="state"] rect.basic {
+  fill: #e0f2fe !important;
+  stroke: #0891b2 !important;
+}
+[data-theme="light"] .statediagram-state text,
+[data-theme="light"] .stateGroup text,
+[data-theme="light"] [id*="statediagram"] text,
+[data-theme="light"] [id*="state"] text {
+  fill: #1a1c24 !important;
+}
+/* Dark theme state diagram overrides */
+:root:not([data-theme="light"]) .statediagram-state rect,
+:root:not([data-theme="light"]) .stateGroup rect,
+:root:not([data-theme="light"]) [id*="statediagram"] .basic rect,
+:root:not([data-theme="light"]) [id*="state"] rect.basic {
+  fill: #1e1e3a !important;
+  stroke: #4df0ff !important;
+}
+:root:not([data-theme="light"]) .statediagram-state text,
+:root:not([data-theme="light"]) .stateGroup text,
+:root:not([data-theme="light"]) [id*="statediagram"] text,
+:root:not([data-theme="light"]) [id*="state"] text {
+  fill: #e2e2ef !important;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 16px;
+  overflow-x: hidden;
+}
+
+/* Subtle grid overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(77, 240, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 240, 255, 0.02) 1px, transparent 1px);
+  background-size: 80px 80px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+::selection {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ============================================
+   2. TYPOGRAPHY
+   ============================================ */
+h1, h2, h3, h4 {
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dim { color: var(--text-dim); }
+.muted { color: var(--text-muted); }
+.accent { color: var(--accent); }
+.warm { color: var(--warm); }
+.purple { color: var(--purple); }
+
+/* ============================================
+   3. LAYOUT — SIDEBAR + CONTENT
+   ============================================ */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.sidebar.collapsed {
+  width: var(--sidebar-w-collapsed);
+}
+
+.sidebar-header {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sidebar-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-search {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px 7px 30px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.sidebar-search:focus {
+  border-color: var(--accent-dim);
+}
+
+.sidebar-search-wrap {
+  position: relative;
+}
+
+.search-results { position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 0 0 8px 8px; max-height: 300px; overflow-y: auto; z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.search-result-item { padding: 8px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+.search-result-item:hover { background: var(--accent-dim); }
+.search-result-item .result-view { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); letter-spacing: 0.05em; text-transform: uppercase; }
+.search-result-item .result-text { color: var(--text-dim); margin-top: 2px; font-size: 12px; line-height: 1.4; }
+.search-result-item mark { background: var(--yellow-dim); color: var(--text); border-radius: 2px; padding: 0 2px; }
+.search-no-results { padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center; }
+
+.sidebar-search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.sidebar.collapsed .sidebar-header {
+  padding: 12px 8px;
+}
+
+.sidebar.collapsed .sidebar-title,
+.sidebar.collapsed .sidebar-search-wrap {
+  display: none;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+/* Nav tree — level 1 */
+.nav-group {
+  margin-bottom: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.nav-item:hover {
+  color: var(--text);
+  background: rgba(77, 240, 255, 0.03);
+}
+
+.nav-item.active {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.nav-item .nav-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sidebar.collapsed .nav-item {
+  padding: 10px 0;
+  justify-content: center;
+}
+
+.sidebar.collapsed .nav-item span:not(.nav-icon) {
+  display: none;
+}
+
+/* Nav tree — level 2 */
+.nav-sub {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-group.expanded .nav-sub {
+  max-height: 600px;
+}
+
+.nav-sub-item {
+  display: block;
+  padding: 5px 16px 5px 40px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-sub-item:hover {
+  color: var(--text-dim);
+}
+
+.nav-sub-item.active {
+  color: var(--accent);
+}
+
+.sidebar.collapsed .nav-sub {
+  display: none;
+}
+
+/* Sidebar toggle button */
+.sidebar-toggle {
+  position: absolute;
+  top: 16px;
+  right: -12px;
+  width: 24px;
+  height: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, border-color 0.2s;
+  z-index: 101;
+}
+
+.sidebar-toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
+/* Main content */
+.content {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+  transition: margin-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar.collapsed ~ .content {
+  margin-left: var(--sidebar-w-collapsed);
+}
+
+.content-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(6, 6, 14, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px var(--content-pad);
+}
+
+.breadcrumbs {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.breadcrumbs a {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.breadcrumbs a:hover {
+  color: var(--accent);
+}
+
+.breadcrumbs .sep {
+  margin: 0 6px;
+  color: var(--text-muted);
+}
+
+.theme-toggle { background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--text-dim); font-size: 14px; transition: color 0.2s, border-color 0.2s; line-height: 1; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; }
+.theme-toggle:hover { color: var(--accent); border-color: var(--accent-dim); }
+[data-theme="light"] .theme-icon-dark { display: none; }
+[data-theme="dark"] .theme-icon-light, :root:not([data-theme="light"]) .theme-icon-light { display: none; }
+.content-header { display: flex; align-items: center; justify-content: space-between; }
+.content-header .breadcrumbs { flex: 1; }
+
+/* ============================================
+   4. VIEW CONTAINERS
+   ============================================ */
+.view {
+  padding: var(--section-gap) var(--content-pad);
+  max-width: var(--content-max-w);
+  margin: 0 auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.view:last-of-type {
+  border-bottom: none;
+}
+
+/* ============================================
+   5. SECTION HEADERS
+   ============================================ */
+.section-title {
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  margin-bottom: 8px;
+  line-height: 1.1;
+}
+
+.section-subtitle {
+  font-size: clamp(14px, 1.5vw, 17px);
+  color: var(--text-dim);
+  margin-bottom: var(--section-gap);
+  max-width: 90ch;
+  line-height: 1.6;
+}
+
+.subsection-title {
+  font-size: clamp(18px, 2.5vw, 24px);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  margin-top: var(--section-gap);
+  margin-bottom: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.subsection-title:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* ============================================
+   6. COMPONENTS — Capability Cards
+   ============================================ */
+.capability-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.capability-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.capability-card:hover {
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 30px rgba(77, 240, 255, 0.05);
+}
+
+.capability-card .cap-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.capability-card .cap-domain {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.capability-card .cap-title {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.capability-card .cap-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* Capability Grouped Table */
+.capability-table { width: 100%; margin: 24px 0; border-collapse: collapse; }
+.capability-table th, .capability-table td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.capability-table th { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); position: sticky; top: 48px; background: var(--bg); z-index: 10; }
+.cap-group-header td { background: var(--bg-surface); font-size: 13px; font-weight: 600; padding: 8px 16px; border-bottom: 2px solid var(--border); color: var(--text); letter-spacing: 0.02em; }
+.capability-table td:first-child { width: 70px; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); }
+.capability-table td:nth-child(2) { width: 260px; font-weight: 500; color: var(--text); }
+.capability-table td:nth-child(3) { color: var(--text-dim); }
+.capability-table tr[id^="cap-"] { cursor: pointer; transition: background 0.15s; }
+.capability-table tr[id^="cap-"]:hover td { background: var(--accent-dim); }
+
+/* ============================================
+   7. COMPONENTS — Journey Timeline
+   ============================================ */
+.journey-timeline {
+  margin: 24px 0;
+  padding: 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.journey-timeline .journey-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+
+.journey-timeline .journey-title {
+  font-size: 17px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.journey-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  flex-wrap: wrap;
+}
+
+.journey-step {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px 16px;
+  position: relative;
+}
+
+.journey-step::after {
+  content: '→';
+  position: absolute;
+  right: -4px;
+  top: 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.journey-step:last-child::after {
+  display: none;
+}
+
+.journey-step .step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.journey-step .step-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.journey-step .step-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.journey-error-path {
+  margin-top: 12px;
+  padding: 10px 16px;
+  background: var(--warm-dim);
+  border-left: 3px solid var(--warm);
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.journey-error-path .error-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--warm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+/* Journey Stepper */
+.journey-stepper { margin: 24px 0; padding: 24px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; }
+.journey-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.journey-header .journey-id { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.1em; }
+.journey-header .journey-title { font-size: 17px; font-weight: 500; }
+.journey-chips-wrap { padding: 24px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; }
+.journey-chips-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.journey-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.journey-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 20px; font-size: 13px; cursor: default; transition: border-color 0.2s, box-shadow 0.2s; position: relative; }
+.journey-chip:hover { border-color: var(--accent-dim); box-shadow: 0 0 12px rgba(8,145,178,0.08); }
+.journey-chip .chip-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); }
+.journey-chip-arrow { color: var(--text-muted); font-size: 12px; }
+.journey-chip-tooltip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: var(--bg-surface); border: 1px solid var(--border-glow); border-radius: 6px; padding: 10px 14px; font-size: 12px; color: var(--text-dim); line-height: 1.5; white-space: normal; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 20; }
+.journey-chip:hover .journey-chip-tooltip { opacity: 1; }
+.journey-chip-tooltip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--border-glow); }
+.journey-error-path { margin-top: 12px; padding: 10px 16px; background: var(--warm-dim); border-left: 3px solid var(--warm); border-radius: 0 6px 6px 0; font-size: 12px; color: var(--text-dim); }
+.journey-error-path .error-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--warm); letter-spacing: 0.08em; text-transform: uppercase; margin-right: 8px; }
+.stepper-track { position: relative; padding-left: 48px; }
+.stepper-track::before { content: ''; position: absolute; left: 23px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.stepper-step { position: relative; padding: 8px 0 20px 16px; }
+.stepper-step:last-child { padding-bottom: 0; }
+.step-marker { position: absolute; left: -40px; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); z-index: 1; }
+.stepper-step--error .step-marker { border-color: var(--warm); color: var(--warm); }
+.stepper-step .step-label { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+.stepper-step .step-desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+
+/* ============================================
+   8. COMPONENTS — Constraint Rows
+   ============================================ */
+.constraint-list {
+  margin: 24px 0;
+}
+
+.constraint-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.constraint-row:last-child {
+  border-bottom: none;
+}
+
+.constraint-row .constraint-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+  width: 60px;
+}
+
+.constraint-row .constraint-text {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* ============================================
+   9. COMPONENTS — Decision Cards
+   ============================================ */
+.decision-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 16px;
+  transition: border-color 0.3s ease;
+}
+
+.decision-card:hover {
+  border-color: var(--accent-dim);
+}
+
+.decision-card .decision-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.decision-card .decision-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+.decision-card .decision-title {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.decision-card .decision-rationale {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-top: 8px;
+}
+
+/* ============================================
+   10. COMPONENTS — Question Cards
+   ============================================ */
+.question-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 16px;
+  transition: border-color 0.3s ease;
+}
+
+.question-card:hover {
+  border-color: var(--accent-dim);
+}
+
+.question-card .question-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.question-card .question-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+.question-card .question-text {
+  font-size: 16px;
+  font-weight: 400;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.question-card .question-context {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* ============================================
+   11. COMPONENTS — Status Badges
+   ============================================ */
+.badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  display: inline-block;
+}
+
+.badge.active     { color: var(--green);  background: var(--green-dim); }
+.badge.provisional { color: var(--yellow); background: var(--yellow-dim); }
+.badge.superseded { color: var(--text-muted); background: rgba(80, 80, 106, 0.2); }
+.badge.open       { color: var(--accent); background: var(--accent-dim); }
+.badge.resolved   { color: var(--green);  background: var(--green-dim); }
+.badge.critical   { color: var(--warm);   background: var(--warm-dim); }
+.badge.full       { color: var(--green);  background: var(--green-dim); }
+.badge.partial    { color: var(--yellow); background: var(--yellow-dim); }
+.badge.gap        { color: var(--warm);   background: var(--warm-dim); }
+
+/* ============================================
+   12. COMPONENTS — Data Tables
+   ============================================ */
+.data-table {
+  width: 100%;
+  margin: 24px 0;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.data-table th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.data-table.sticky-header th {
+  top: 48px; /* below content-header */
+}
+
+.data-table td {
+  color: var(--text-dim);
+}
+
+.data-table td:first-child {
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.data-table tr:hover td {
+  background: rgba(77, 240, 255, 0.02);
+}
+
+/* Table density utilities */
+.data-table.striped tr:nth-child(even) td { background: var(--bg-surface); }
+.data-table.truncated tbody tr:nth-child(n+6) { display: none; }
+.data-table.truncated.expanded tbody tr { display: table-row; }
+.table-scroll-wrap { position: relative; overflow-x: auto; margin: 24px 0; }
+.table-scroll-wrap.has-overflow::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 32px; background: linear-gradient(to right, transparent, var(--bg)); pointer-events: none; }
+.data-table.sticky-col td:first-child, .data-table.sticky-col th:first-child { position: sticky; left: 0; background: var(--bg); z-index: 5; }
+
+/* ============================================
+   13. COMPONENTS — Diagram Container (Mermaid)
+   ============================================ */
+.diagram-container {
+  margin: 24px 0;
+  padding: 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.diagram-container .mermaid {
+  display: flex;
+  justify-content: center;
+}
+
+/* ============================================
+   14. COMPONENTS — Code Blocks (Prism)
+   ============================================ */
+.code-block {
+  margin: 24px 0;
+  position: relative;
+}
+
+.code-block pre {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 24px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.code-block pre code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.code-block .code-lang {
+  position: absolute;
+  top: 8px;
+  right: 52px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.code-block .code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.code-block .code-copy:hover {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
+.code-block .code-copy.copied {
+  color: var(--green);
+  border-color: var(--green-dim);
+}
+
+/* ============================================
+   15. COMPONENTS — Collapsible Sections
+   ============================================ */
+.collapsible {
+  margin: 16px 0;
+}
+
+.collapsible-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.2s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.collapsible-trigger:hover {
+  color: var(--text);
+}
+
+.collapsible-trigger .chevron {
+  font-size: 10px;
+  transition: transform 0.2s;
+  color: var(--text-muted);
+}
+
+.collapsible.expanded .collapsible-trigger .chevron {
+  transform: rotate(90deg);
+}
+
+.collapsible-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.collapsible.expanded .collapsible-content {
+  max-height: 5000px;
+}
+
+/* ============================================
+   16. COMPONENTS — Cross-Reference Links
+   ============================================ */
+.xref {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85em;
+  color: var(--accent);
+  text-decoration: none;
+  cursor: pointer;
+  transition: text-decoration 0.2s;
+}
+
+.xref:hover {
+  text-decoration: underline;
+}
+
+/* Parent cross-ref tooltip */
+.xref-tooltip {
+  position: fixed;
+  max-width: 360px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-glow);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.xref-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.xref-tooltip .tooltip-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.xref-tooltip .tooltip-title {
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+/* ============================================
+   17. COMPONENTS — Callout Boxes
+   ============================================ */
+.callout {
+  padding: 16px 20px;
+  border-radius: 6px;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 90ch;
+}
+
+.callout.research {
+  background: var(--warm-dim);
+  border: 1px solid var(--warm);
+  border-left: 4px solid var(--warm);
+}
+
+.callout.research .callout-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--warm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.callout.info {
+  background: var(--accent-dim);
+  border: 1px solid rgba(77, 240, 255, 0.3);
+  border-left: 4px solid var(--accent);
+}
+
+.callout.info .callout-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* ============================================
+   18. COMPONENTS — Stats Row
+   ============================================ */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.stat-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+/* ============================================
+   19. COMPONENTS — Change Set Cards
+   ============================================ */
+.changeset-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin-bottom: 12px;
+}
+
+.changeset-card .cs-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.changeset-card .cs-id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.changeset-card .cs-date {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.changeset-card .cs-summary {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+/* ============================================
+   20. COMPONENTS — Coverage Table
+   ============================================ */
+.coverage-table {
+  width: 100%;
+  margin: 24px 0;
+  border-collapse: collapse;
+}
+
+.coverage-table th,
+.coverage-table td {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.coverage-table th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.coverage-table td:first-child {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* ============================================
+   21. COMPONENTS — PRD Phase Cards
+   ============================================ */
+.phase-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.phase-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.phase-card .phase-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.phase-card .phase-title {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.phase-card .phase-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* ============================================
+   22. COMPONENTS — Audience Entry Points
+   ============================================ */
+.audience-buttons {
+  display: flex;
+  gap: 12px;
+  margin: 32px 0;
+  flex-wrap: wrap;
+}
+
+.audience-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  text-decoration: none;
+}
+
+.audience-btn:hover {
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 20px rgba(77, 240, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.audience-btn .btn-icon {
+  font-size: 16px;
+}
+
+/* Audience mode body classes */
+body.audience-executive .collapsible:not(.force-expand) .collapsible-content {
+  max-height: 0 !important;
+}
+
+body.audience-technical .collapsible .collapsible-content {
+  max-height: 5000px !important;
+}
+
+/* ============================================
+   23. COMPONENTS — Body Text
+   ============================================ */
+.body-text {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+  max-width: 90ch;
+}
+
+.body-text strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.body-text--lead { font-size: 18px; color: var(--text); font-weight: 400; line-height: 1.6; margin-bottom: 12px; max-width: 90ch; }
+
+/* ============================================
+   24. BACK TO TOP
+   ============================================ */
+.back-to-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 90;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s, transform 0.3s, color 0.2s, border-color 0.2s;
+  pointer-events: none;
+}
+
+.back-to-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.back-to-top:hover {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+
+/* ============================================
+   25. RESPONSIVE
+   ============================================ */
+@media (max-width: 1024px) {
+  .sidebar {
+    width: var(--sidebar-w-collapsed);
+    transform: translateX(calc(-1 * var(--sidebar-w-collapsed)));
+  }
+
+  .sidebar.mobile-open {
+    width: var(--sidebar-w);
+    transform: translateX(0);
+    box-shadow: 4px 0 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .sidebar.mobile-open .sidebar-title,
+  .sidebar.mobile-open .sidebar-search-wrap {
+    display: block;
+  }
+
+  .sidebar.mobile-open .nav-item span:not(.nav-icon) {
+    display: inline;
+  }
+
+  .sidebar.mobile-open .nav-sub {
+    display: block;
+  }
+
+  .content {
+    margin-left: 0;
+  }
+
+  .content-header {
+    padding-left: 60px;
+  }
+
+  .sidebar-toggle {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: auto;
+    z-index: 200;
+  }
+
+  .mobile-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 99;
+  }
+
+  .sidebar.mobile-open ~ .mobile-overlay {
+    display: block;
+  }
+}
+
+@media (max-width: 768px) {
+  body { font-size: 15px; }
+  .capability-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .journey-steps { flex-direction: column; }
+  .journey-step::after { display: none; }
+  .audience-buttons { flex-direction: column; }
+}
+
+@media (max-width: 480px) {
+  .stats-row { grid-template-columns: 1fr; }
+}
+
+/* ============================================
+   26. PRINT
+   ============================================ */
+@media print {
+  .sidebar,
+  .sidebar-toggle,
+  .back-to-top,
+  .mobile-overlay,
+  .content-header {
+    display: none !important;
+  }
+
+  .content {
+    margin-left: 0 !important;
+  }
+
+  body {
+    background: white;
+    color: #1a1a1a;
+    font-size: 12px;
+  }
+
+  .view {
+    page-break-inside: avoid;
+    padding: 24px 0;
+  }
+
+  .collapsible .collapsible-content {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .code-block pre {
+    background: #f5f5f5 !important;
+    border-color: #ddd;
+    color: #1a1a1a;
+  }
+
+  .data-table th {
+    background: #f5f5f5;
+  }
+
+  .badge {
+    border: 1px solid #ccc;
+    background: #f5f5f5;
+    color: #333;
+  }
+}
+
+/* ============================================
+   27. UTILITIES
+   ============================================ */
+.mt-s  { margin-top: 16px; }
+.mt-m  { margin-top: 32px; }
+.mt-l  { margin-top: 48px; }
+.mt-xl { margin-top: 64px; }
+.mb-s  { margin-bottom: 16px; }
+.mb-m  { margin-bottom: 32px; }
+.mb-l  { margin-bottom: 48px; }
+.hidden { display: none !important; }
+
+/* Reference Panel */
+.ref-panel { position: fixed; top: 0; right: 0; width: 480px; max-width: 90vw; height: 100vh; background: var(--bg-surface); border-left: 1px solid var(--border); box-shadow: -8px 0 32px rgba(0,0,0,0.3); z-index: 200; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.16,1,0.3,1); display: flex; flex-direction: column; }
+.ref-panel.open { transform: translateX(0); }
+.ref-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.ref-panel-id { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent); letter-spacing: 0.08em; }
+.ref-panel-close { background: transparent; border: 1px solid var(--border); border-radius: 6px; width: 32px; height: 32px; color: var(--text-muted); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.2s, border-color 0.2s; }
+.ref-panel-close:hover { color: var(--text); border-color: var(--text-dim); }
+.ref-panel-body { flex: 1; overflow-y: auto; padding: 24px; font-size: 14px; line-height: 1.7; color: var(--text-dim); }
+.ref-panel-body .ref-title { font-size: 16px; font-weight: 500; color: var(--text); margin-bottom: 12px; }
+.ref-panel-body .ref-summary { margin-bottom: 16px; }
+.ref-panel-body .ref-evidence { margin-top: 12px; }
+.ref-panel-body .ref-evidence li { margin-bottom: 6px; }
+.ref-panel-confidence { display: inline-block; margin-bottom: 16px; }
+
+/* Diagram Zoom Modal */
+.diagram-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: flex; align-items: center; justify-content: center; }
+.diagram-overlay.hidden { display: none; }
+.diagram-modal { width: 90vw; height: 85vh; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+.diagram-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.diagram-modal-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.diagram-modal-body { flex: 1; overflow: hidden; cursor: grab; position: relative; }
+.diagram-modal-body:active { cursor: grabbing; }
+.diagram-modal-body svg { transform-origin: 0 0; position: absolute; }
+.diagram-zoom-controls { display: flex; align-items: center; gap: 6px; }
+.diagram-zoom-controls button { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 4px; width: 28px; height: 28px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.diagram-zoom-controls button:hover { color: var(--text); border-color: var(--text-muted); }
+.diagram-zoom-controls span { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); min-width: 40px; text-align: center; }
+.diagram-modal-close { background: transparent; border: 1px solid var(--border); border-radius: 6px; width: 32px; height: 32px; color: var(--text-muted); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.diagram-modal-close:hover { color: var(--text); border-color: var(--text-dim); }
+.diagram-container { cursor: zoom-in; }
+.diagram-container:hover { border-color: var(--accent-dim); }
+</style>
+</head>
+<body>
+
+<!-- ================================================
+     SIDEBAR
+     ================================================ -->
+<nav class="sidebar" id="sidebar">
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">&#9776;</button>
+
+  <div class="sidebar-header">
+    <div class="sidebar-title">{{system_name}}</div>
+    <div class="sidebar-search-wrap">
+      <span class="sidebar-search-icon">&#128269;</span>
+      <input type="text" class="sidebar-search" id="sidebarSearch" placeholder="Search... (Ctrl+K)" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="sidebar-nav" id="sidebarNav">
+    <!-- Navigation tree — populated by generator -->
+
+    <div class="nav-group" data-view="overview">
+      <a class="nav-item active" href="#overview">
+        <span class="nav-icon">&#9673;</span>
+        <span>Overview</span>
+      </a>
+      <div class="nav-sub">
+        <!-- sub-sections populated at generation time -->
+        <!-- {{overview_nav_items}} -->
+      </div>
+    </div>
+
+    <div class="nav-group" data-view="journeys">
+      <a class="nav-item" href="#journeys">
+        <span class="nav-icon">&#9654;</span>
+        <span>Journeys</span>
+      </a>
+      <div class="nav-sub">
+        <a class="nav-sub-item" href="#journeys-participant">Participant</a>
+        <a class="nav-sub-item" href="#journeys-client">Client</a>
+        <a class="nav-sub-item" href="#journeys-sme">Subject Matter Expert</a>
+        <a class="nav-sub-item" href="#journeys-admin">Administrator</a>
+      </div>
+    </div>
+
+    <div class="nav-group" data-view="capabilities">
+      <a class="nav-item" href="#capabilities">
+        <span class="nav-icon">&#9638;</span>
+        <span>Capabilities</span>
+      </a>
+      <div class="nav-sub">
+        <!-- e.g. <a class="nav-sub-item" href="#cap-assessment">Assessment</a> -->
+      </div>
+    </div>
+
+    <div class="nav-group" data-view="architecture">
+      <a class="nav-item" href="#architecture">
+        <span class="nav-icon">&#9708;</span>
+        <span>Architecture</span>
+      </a>
+      <div class="nav-sub"></div>
+    </div>
+
+    <div class="nav-group" data-view="stack">
+      <a class="nav-item" href="#stack">
+        <span class="nav-icon">&#9881;</span>
+        <span>Stack</span>
+      </a>
+      <div class="nav-sub"></div>
+    </div>
+
+    <div class="nav-group" data-view="cross-cutting">
+      <a class="nav-item" href="#cross-cutting">
+        <span class="nav-icon">&#8644;</span>
+        <span>Cross-Cutting</span>
+      </a>
+      <div class="nav-sub"></div>
+    </div>
+
+    <div class="nav-group" data-view="specification">
+      <a class="nav-item" href="#specification">
+        <span class="nav-icon">&#9998;</span>
+        <span>Specification</span>
+      </a>
+      <div class="nav-sub"></div>
+    </div>
+
+    <div class="nav-group" data-view="reference">
+      <a class="nav-item" href="#reference">
+        <span class="nav-icon">&#9776;</span>
+        <span>Reference</span>
+      </a>
+      <div class="nav-sub"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile overlay -->
+<div class="mobile-overlay" id="mobileOverlay"></div>
+
+<!-- ================================================
+     CONTENT
+     ================================================ -->
+<main class="content" id="mainContent">
+
+  <header class="content-header" id="contentHeader">
+    <div class="breadcrumbs" id="breadcrumbs">
+      <a href="#overview">{{PREFIX}}</a>
+      <span class="sep">/</span>
+      <span id="breadcrumbView">Overview</span>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+      <span class="theme-icon-dark">&#9789; Dark</span>
+      <span class="theme-icon-light">&#9788; Light</span>
+    </button>
+  </header>
+
+  <!-- ================================================
+       VIEW: Overview
+       ================================================ -->
+  <div class="view" id="overview">
+    <div class="label">System Design</div>
+    <h1 class="section-title">{{system_name}}</h1>
+    <p class="section-subtitle">{{system_description}}</p>
+
+    <!-- Solution summary -->
+    <!-- {{solution_summary}} -->
+
+    <!-- System context diagram -->
+    <!-- {{system_context_diagram}} -->
+
+    <!-- Problem, users, constraints, success criteria sections populated at generation -->
+    {{overview_content}}
+  </div>
+
+  <!-- ================================================
+       VIEW: Journeys
+       Grouped by user role: Participant, Client, SME, Administrator.
+       Each role section contains its journeys rendered via journey-stepper / journey-chips components.
+       ================================================ -->
+  <div class="view" id="journeys">
+    <div class="label">Journeys</div>
+    <h2 class="section-title">User Journeys</h2>
+    <p class="section-subtitle">{{journeys_subtitle}}</p>
+
+    <!-- Journeys grouped by user role -->
+    <div id="journeys-participant" class="subsection">
+      <h3 class="subsection-title">Participant Journeys</h3>
+      {{journeys_participant_content}}
+    </div>
+
+    <div id="journeys-client" class="subsection">
+      <h3 class="subsection-title">Client Journeys</h3>
+      {{journeys_client_content}}
+    </div>
+
+    <div id="journeys-sme" class="subsection">
+      <h3 class="subsection-title">Subject Matter Expert Journeys</h3>
+      {{journeys_sme_content}}
+    </div>
+
+    <div id="journeys-admin" class="subsection">
+      <h3 class="subsection-title">Administrator Journeys</h3>
+      {{journeys_admin_content}}
+    </div>
+  </div>
+
+  <!-- ================================================
+       VIEW: Capabilities
+       ================================================ -->
+  <div class="view" id="capabilities">
+    <div class="label">Capabilities</div>
+    <h2 class="section-title">Capabilities</h2>
+    <p class="section-subtitle">{{capabilities_subtitle}}</p>
+
+    {{capabilities_content}}
+  </div>
+
+  <!-- ================================================
+       VIEW: Architecture
+       ================================================ -->
+  <div class="view" id="architecture">
+    <div class="label">Architecture</div>
+    <h2 class="section-title">Architecture</h2>
+    <p class="section-subtitle">{{architecture_subtitle}}</p>
+
+    {{architecture_content}}
+  </div>
+
+  <!-- ================================================
+       VIEW: Stack
+       ================================================ -->
+  <div class="view" id="stack">
+    <div class="label">Stack</div>
+    <h2 class="section-title">Technology Stack</h2>
+    <p class="section-subtitle">{{stack_subtitle}}</p>
+
+    {{stack_content}}
+  </div>
+
+  <!-- ================================================
+       VIEW: Cross-Cutting
+       ================================================ -->
+  <div class="view" id="cross-cutting">
+    <div class="label">Cross-Cutting Concerns</div>
+    <h2 class="section-title">Cross-Cutting</h2>
+    <p class="section-subtitle">{{crosscutting_subtitle}}</p>
+
+    {{crosscutting_content}}
+  </div>
+
+  <!-- ================================================
+       VIEW: Specification
+       ================================================ -->
+  <div class="view" id="specification">
+    <div class="label">Specification</div>
+    <h2 class="section-title">Specification</h2>
+    <p class="section-subtitle">{{specification_subtitle}}</p>
+
+    {{specification_content}}
+  </div>
+
+  <!-- ================================================
+       VIEW: Reference
+       ================================================ -->
+  <div class="view" id="reference">
+    <div class="label">Reference</div>
+    <h2 class="section-title">Reference</h2>
+    <p class="section-subtitle">Decisions, open questions, coverage, and change history.</p>
+
+    {{reference_content}}
+  </div>
+
+</main>
+
+<!-- Back to top -->
+<button class="back-to-top" id="backToTop" aria-label="Back to top">&#8593;</button>
+
+<!-- Reference Panel (slide-out) -->
+<aside class="ref-panel" id="refPanel">
+  <div class="ref-panel-header">
+    <span class="ref-panel-id" id="refPanelId"></span>
+    <button class="ref-panel-close" id="refPanelClose">&times;</button>
+  </div>
+  <div class="ref-panel-body" id="refPanelBody"></div>
+</aside>
+
+<!-- Diagram Zoom Modal -->
+<div class="diagram-overlay hidden" id="diagramOverlay">
+  <div class="diagram-modal">
+    <div class="diagram-modal-header">
+      <span class="diagram-modal-title" id="diagramModalTitle">Diagram</span>
+      <div class="diagram-zoom-controls">
+        <button id="diagramZoomOut">&minus;</button>
+        <span id="diagramZoomLevel">100%</span>
+        <button id="diagramZoomIn">+</button>
+        <button id="diagramZoomFit" style="width:auto;padding:0 8px;">Fit</button>
+      </div>
+      <button class="diagram-modal-close" id="diagramModalClose">&times;</button>
+    </div>
+    <div class="diagram-modal-body" id="diagramModalBody"></div>
+  </div>
+</div>
+
+<!-- ================================================
+     PARENT REFERENCE DATA (populated at generation)
+     ================================================ -->
+<script id="parent-ref-data" type="application/json">
+{{parent_ref_json}}
+</script>
+
+<!-- ================================================
+     CROSS-REFERENCE INDEX (populated at generation)
+     ================================================ -->
+<script id="xref-index" type="application/json">
+{{xref_index_json}}
+</script>
+
+<!-- ================================================
+     EXTERNAL DEPENDENCIES
+     ================================================ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-docker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-toml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-protobuf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+<!-- ================================================
+     CONTROLLER
+     ================================================ -->
+<script>
+(function() {
+  'use strict';
+
+  // ----------------------------
+  // SysDesignPresentation Controller
+  // ----------------------------
+  class SysDesignPresentation {
+    constructor() {
+      this.sidebar = document.getElementById('sidebar');
+      this.sidebarToggle = document.getElementById('sidebarToggle');
+      this.sidebarSearch = document.getElementById('sidebarSearch');
+      this.sidebarNav = document.getElementById('sidebarNav');
+      this.mainContent = document.getElementById('mainContent');
+      this.breadcrumbView = document.getElementById('breadcrumbView');
+      this.backToTop = document.getElementById('backToTop');
+      this.mobileOverlay = document.getElementById('mobileOverlay');
+      this.tooltip = null;
+      this.refPanel = document.getElementById('refPanel');
+      this.refPanelId = document.getElementById('refPanelId');
+      this.refPanelBody = document.getElementById('refPanelBody');
+      this.refPanelClose = document.getElementById('refPanelClose');
+      this.parentData = {};
+      this.activeNavItem = null;
+
+      this.init();
+    }
+
+    init() {
+      this.setupNavigation();
+      this.setupSearch();
+      this.setupCrossReferences();
+      this.setupCollapsibles();
+      this.setupTooltips();
+      this.renderMermaid();
+      this.setupCodeBlocks();
+      this.setupBackToTop();
+      this.setupKeyboard();
+      this.setupThemeToggle();
+      this.setupRefPanel();
+      this.setupTableOverflow();
+      this.setupCapabilityPanel();
+    }
+
+    // ----------------------------
+    // Navigation
+    // ----------------------------
+    setupNavigation() {
+      const self = this;
+
+      // Sidebar toggle
+      this.sidebarToggle.addEventListener('click', () => {
+        if (window.innerWidth <= 1024) {
+          this.sidebar.classList.toggle('mobile-open');
+        } else {
+          this.sidebar.classList.toggle('collapsed');
+        }
+      });
+
+      // Mobile overlay close
+      if (this.mobileOverlay) {
+        this.mobileOverlay.addEventListener('click', () => {
+          this.sidebar.classList.remove('mobile-open');
+        });
+      }
+
+      // Nav group expand/collapse
+      this.sidebarNav.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+          const group = this.closest('.nav-group');
+          if (group) {
+            // Collapse all others
+            self.sidebarNav.querySelectorAll('.nav-group').forEach(g => {
+              if (g !== group) g.classList.remove('expanded');
+            });
+            group.classList.toggle('expanded');
+          }
+          // Close mobile sidebar
+          if (window.innerWidth <= 1024) {
+            self.sidebar.classList.remove('mobile-open');
+          }
+        });
+      });
+
+      // Sub-nav clicks
+      this.sidebarNav.querySelectorAll('.nav-sub-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const targetId = this.getAttribute('href').replace('#', '');
+          const target = document.getElementById(targetId);
+          if (target) {
+            const headerOffset = 60;
+            const y = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+          if (window.innerWidth <= 1024) {
+            self.sidebar.classList.remove('mobile-open');
+          }
+        });
+      });
+
+      // IntersectionObserver for active section tracking
+      const views = document.querySelectorAll('.view');
+      const subsections = document.querySelectorAll('.subsection-title[id]');
+
+      const observerOptions = {
+        root: null,
+        rootMargin: '-80px 0px -60% 0px',
+        threshold: 0
+      };
+
+      const viewObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const viewId = entry.target.id;
+            self.setActiveNav(viewId);
+            self.updateBreadcrumb(viewId);
+          }
+        });
+      }, observerOptions);
+
+      views.forEach(view => viewObserver.observe(view));
+
+      const subObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const subId = entry.target.id;
+            self.setActiveSubNav(subId);
+            const viewEl = entry.target.closest('.view');
+            if (viewEl) {
+              const label = entry.target.textContent;
+              self.updateBreadcrumb(viewEl.id, label);
+            }
+          }
+        });
+      }, observerOptions);
+
+      subsections.forEach(sub => subObserver.observe(sub));
+    }
+
+    setActiveNav(viewId) {
+      this.sidebarNav.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      const group = this.sidebarNav.querySelector(`.nav-group[data-view="${viewId}"]`);
+      if (group) {
+        group.querySelector('.nav-item').classList.add('active');
+        group.classList.add('expanded');
+      }
+    }
+
+    setActiveSubNav(subId) {
+      this.sidebarNav.querySelectorAll('.nav-sub-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      const subItem = this.sidebarNav.querySelector(`.nav-sub-item[href="#${subId}"]`);
+      if (subItem) subItem.classList.add('active');
+    }
+
+    updateBreadcrumb(viewId, subsection) {
+      const viewNames = {
+        'overview': 'Overview',
+        'capabilities': 'Capabilities',
+        'architecture': 'Architecture',
+        'stack': 'Stack',
+        'cross-cutting': 'Cross-Cutting',
+        'specification': 'Specification',
+        'reference': 'Reference',
+        'journeys': 'Journeys',
+        'scope': 'Scope'
+      };
+      let text = viewNames[viewId] || viewId;
+      if (subsection) {
+        text += ' <span class="sep">/</span> ' + subsection;
+      }
+      this.breadcrumbView.innerHTML = text;
+    }
+
+    // ----------------------------
+    // Search
+    // ----------------------------
+    setupSearch() {
+      const self = this;
+      let debounceTimer;
+
+      this.sidebarSearch.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const q = this.value.toLowerCase().trim();
+        debounceTimer = setTimeout(() => {
+          self.filterNav(q);
+          if (q.length >= 3) { self.searchContent(q); } else { self.clearSearchResults(); }
+        }, 150);
+      });
+      this.sidebarSearch.addEventListener('blur', function() {
+        setTimeout(() => self.clearSearchResults(), 200);
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') self.clearSearchResults();
+      });
+    }
+
+    filterNav(query) {
+      const groups = this.sidebarNav.querySelectorAll('.nav-group');
+      groups.forEach(group => {
+        const items = group.querySelectorAll('.nav-item span:not(.nav-icon), .nav-sub-item');
+        let hasMatch = false;
+
+        items.forEach(item => {
+          const text = item.textContent.toLowerCase();
+          const match = !query || text.includes(query);
+          if (item.classList.contains('nav-sub-item')) {
+            item.style.display = match ? '' : 'none';
+          }
+          if (match) hasMatch = true;
+        });
+
+        group.style.display = hasMatch ? '' : 'none';
+        if (query && hasMatch) group.classList.add('expanded');
+      });
+    }
+
+    searchContent(q) {
+      const results = [];
+      const selectors = '.subsection-title, .body-text, .body-text--lead, .journey-title, .data-table td, .decision-card .ref-title, .question-card .ref-title, .capability-table td';
+      document.querySelectorAll(selectors).forEach(el => {
+        if (results.length >= 12) return;
+        const text = el.textContent;
+        if (!text.toLowerCase().includes(q)) return;
+        const view = el.closest('.view');
+        if (!view) return;
+        const viewNames = { 'overview':'Overview','journeys':'Journeys','capabilities':'Capabilities','scope':'Scope','architecture':'Architecture','stack':'Stack','cross-cutting':'Cross-Cutting','specification':'Specification','reference':'Reference' };
+        const viewName = viewNames[view.id] || view.id;
+        const idx = text.toLowerCase().indexOf(q);
+        const start = Math.max(0, idx - 30);
+        const end = Math.min(text.length, idx + q.length + 30);
+        let snippet = (start > 0 ? '...' : '') + text.substring(start, end) + (end < text.length ? '...' : '');
+        const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        snippet = snippet.replace(new RegExp('(' + escapedQ + ')', 'gi'), '<mark>$1</mark>');
+        results.push({ el: el, viewName: viewName, snippet: snippet });
+      });
+      this.renderSearchResults(results, q);
+    }
+    renderSearchResults(results, q) {
+      this.clearSearchResults();
+      const wrap = document.querySelector('.sidebar-search-wrap');
+      if (!wrap) return;
+      const div = document.createElement('div');
+      div.className = 'search-results';
+      div.id = 'searchResults';
+      if (results.length === 0) {
+        div.innerHTML = '<div class="search-no-results">No results for "' + q + '"</div>';
+      } else {
+        results.forEach(r => {
+          const item = document.createElement('div');
+          item.className = 'search-result-item';
+          item.innerHTML = '<div class="result-view">' + r.viewName + '</div><div class="result-text">' + r.snippet + '</div>';
+          item.addEventListener('mousedown', function(e) {
+            e.preventDefault();
+            r.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            r.el.style.outline = '2px solid var(--accent)';
+            setTimeout(() => { r.el.style.outline = ''; }, 2000);
+          });
+          div.appendChild(item);
+        });
+      }
+      wrap.appendChild(div);
+    }
+    clearSearchResults() {
+      const existing = document.getElementById('searchResults');
+      if (existing) existing.remove();
+    }
+
+    // ----------------------------
+    // Cross-References
+    // ----------------------------
+    setupCrossReferences() {
+      document.querySelectorAll('.xref[href]').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const targetId = this.getAttribute('href').replace('#', '');
+          const target = document.getElementById(targetId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.style.outline = '2px solid var(--accent)';
+            setTimeout(() => { target.style.outline = ''; }, 2000);
+          }
+        });
+      });
+    }
+
+    // ----------------------------
+    // Collapsibles
+    // ----------------------------
+    setupCollapsibles() {
+      document.querySelectorAll('.collapsible-trigger').forEach(trigger => {
+        trigger.addEventListener('click', function() {
+          const collapsible = this.closest('.collapsible');
+          collapsible.classList.toggle('expanded');
+        });
+      });
+    }
+
+    // ----------------------------
+    // Tooltips (parent research refs)
+    // ----------------------------
+    setupTooltips() {
+      const self = this;
+      let parentData = {};
+
+      try {
+        const dataEl = document.getElementById('parent-ref-data');
+        if (dataEl) parentData = JSON.parse(dataEl.textContent);
+      } catch (e) { /* no tooltip data */ }
+
+      // Create tooltip element
+      this.tooltip = document.createElement('div');
+      this.tooltip.className = 'xref-tooltip';
+      document.body.appendChild(this.tooltip);
+
+      document.querySelectorAll('.xref-parent').forEach(el => {
+        const refId = el.dataset.tooltipId;
+        const data = parentData[refId];
+        if (!data) return;
+
+        el.addEventListener('mouseenter', function(e) {
+          self.tooltip.innerHTML =
+            '<div class="tooltip-id">' + refId + '</div>' +
+            '<div class="tooltip-title">' + (data.title || '') + '</div>' +
+            '<div>' + (data.summary || '') + '</div>';
+          self.tooltip.classList.add('visible');
+          self.positionTooltip(e);
+        });
+
+        el.addEventListener('mousemove', function(e) {
+          self.positionTooltip(e);
+        });
+
+        el.addEventListener('mouseleave', function() {
+          self.tooltip.classList.remove('visible');
+        });
+
+        el.addEventListener('click', function(e) {
+          e.preventDefault();
+          self.openRefPanel(refId, data);
+        });
+        el.style.cursor = 'pointer';
+      });
+    }
+
+    positionTooltip(e) {
+      const tt = this.tooltip;
+      const x = e.clientX + 12;
+      const y = e.clientY + 12;
+      const maxX = window.innerWidth - tt.offsetWidth - 16;
+      const maxY = window.innerHeight - tt.offsetHeight - 16;
+      tt.style.left = Math.min(x, maxX) + 'px';
+      tt.style.top = Math.min(y, maxY) + 'px';
+    }
+
+    // ----------------------------
+    // Mermaid Rendering
+    // ----------------------------
+    renderMermaid() {
+      if (typeof mermaid === 'undefined') return;
+      // Store source before Mermaid processes it
+      document.querySelectorAll('.mermaid').forEach(el => {
+        if (!el.dataset.source) el.dataset.source = el.textContent.trim();
+      });
+      const themeConfig = this.getMermaidTheme();
+      mermaid.initialize(Object.assign({
+        startOnLoad: true,
+        fontFamily: 'Inter, sans-serif', fontSize: 14,
+        flowchart: { curve:'basis', padding:20 },
+        er: { useMaxWidth: true }
+      }, themeConfig));
+      // Setup diagram zoom after Mermaid renders
+      const self = this;
+      setTimeout(() => { self.setupDiagramZoom(); }, 1000);
+    }
+
+    // ----------------------------
+    // Code Blocks
+    // ----------------------------
+    setupCodeBlocks() {
+      document.querySelectorAll('.code-block .code-copy').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const pre = this.closest('.code-block').querySelector('pre code');
+          if (!pre) return;
+          navigator.clipboard.writeText(pre.textContent).then(() => {
+            btn.textContent = 'Copied';
+            btn.classList.add('copied');
+            setTimeout(() => {
+              btn.textContent = 'Copy';
+              btn.classList.remove('copied');
+            }, 2000);
+          });
+        });
+      });
+
+      // Auto-collapse long code blocks
+      document.querySelectorAll('.code-block pre code').forEach(code => {
+        const lines = code.textContent.split('\n').length;
+        if (lines > 15) {
+          const block = code.closest('.code-block');
+          block.classList.add('collapsible');
+          const pre = block.querySelector('pre');
+          pre.style.maxHeight = '240px';
+          pre.style.overflow = 'hidden';
+
+          const expandBtn = document.createElement('button');
+          expandBtn.className = 'collapsible-trigger';
+          expandBtn.innerHTML = '<span class="chevron">&#9654;</span> Show all ' + lines + ' lines';
+          expandBtn.style.marginTop = '4px';
+          block.appendChild(expandBtn);
+
+          expandBtn.addEventListener('click', function() {
+            const isExpanded = block.classList.toggle('expanded');
+            pre.style.maxHeight = isExpanded ? 'none' : '240px';
+            pre.style.overflow = isExpanded ? 'auto' : 'hidden';
+            this.innerHTML = isExpanded
+              ? '<span class="chevron" style="transform:rotate(90deg)">&#9654;</span> Collapse'
+              : '<span class="chevron">&#9654;</span> Show all ' + lines + ' lines';
+          });
+        }
+      });
+    }
+
+    // ----------------------------
+    // Audience Mode
+    // ----------------------------
+    setupAudienceMode() {
+      document.querySelectorAll('.audience-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const mode = this.dataset.audience;
+          const target = this.dataset.target;
+
+          // Remove all audience classes
+          document.body.classList.remove('audience-technical', 'audience-executive', 'audience-newcomer');
+          document.body.classList.add('audience-' + mode);
+
+          // Navigate to target view
+          if (target) {
+            const el = document.getElementById(target);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+    }
+
+    // ----------------------------
+    // Back to Top
+    // ----------------------------
+    setupBackToTop() {
+      const btn = this.backToTop;
+
+      window.addEventListener('scroll', () => {
+        btn.classList.toggle('visible', window.scrollY > 400);
+      });
+
+      btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    // ----------------------------
+    // Keyboard Shortcuts
+    // ----------------------------
+    setupKeyboard() {
+      const self = this;
+      document.addEventListener('keydown', function(e) {
+        // Ctrl+K / Cmd+K — focus search
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+          e.preventDefault();
+          self.sidebarSearch.focus();
+          if (window.innerWidth <= 1024) {
+            self.sidebar.classList.add('mobile-open');
+          }
+        }
+        // Escape — blur search, close mobile sidebar
+        if (e.key === 'Escape') {
+          self.sidebarSearch.blur();
+          self.sidebar.classList.remove('mobile-open');
+        }
+      });
+    }
+
+    setupThemeToggle() {
+      const toggle = document.getElementById('themeToggle');
+      if (!toggle) return;
+      const saved = localStorage.getItem('sysdesign-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || 'light';
+      document.documentElement.dataset.theme = theme;
+      const self = this;
+      toggle.addEventListener('click', function() {
+        const current = document.documentElement.dataset.theme;
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('sysdesign-theme', next);
+        self.reRenderMermaid();
+      });
+    }
+
+    getMermaidTheme() {
+      const isDark = document.documentElement.dataset.theme !== 'light';
+      if (isDark) {
+        return {
+          theme: 'dark',
+          themeVariables: {
+            darkMode:true, background:'#10101f', primaryColor:'#1e1e3a', primaryTextColor:'#e2e2ef',
+            primaryBorderColor:'#1a1a2e', lineColor:'#4df0ff', secondaryColor:'#0c0c18', tertiaryColor:'#10101f',
+            noteBkgColor:'#10101f', noteTextColor:'#e2e2ef', actorBkg:'#10101f', actorBorder:'#4df0ff',
+            actorTextColor:'#e2e2ef', signalColor:'#4df0ff', signalTextColor:'#e2e2ef',
+            labelBoxBkgColor:'#10101f', labelBoxBorderColor:'#1a1a2e', labelTextColor:'#e2e2ef',
+            loopTextColor:'#7a7a95', nodeTextColor:'#e2e2ef', edgeLabelBackground:'#0c0c18',
+            clusterBkg:'#0c0c18', clusterBorder:'#1a1a2e', titleColor:'#4df0ff', stateBkg:'#10101f', stateBorder:'#1a1a2e'
+          }
+        };
+      }
+      return {
+        theme: 'default',
+        themeVariables: {
+          background:'#ffffff', primaryColor:'#e0f2fe', primaryTextColor:'#1a1c24',
+          primaryBorderColor:'#e2e4ea', lineColor:'#0891b2', secondaryColor:'#f0fdf4', tertiaryColor:'#fefce8',
+          noteBkgColor:'#ffffff', noteTextColor:'#1a1c24', actorBkg:'#ffffff', actorBorder:'#0891b2',
+          actorTextColor:'#1a1c24', signalColor:'#0891b2', signalTextColor:'#1a1c24',
+          labelBoxBkgColor:'#ffffff', labelBoxBorderColor:'#e2e4ea', labelTextColor:'#1a1c24',
+          loopTextColor:'#4a4e5a', nodeTextColor:'#1a1c24', edgeLabelBackground:'#ffffff',
+          clusterBkg:'#f8f9fc', clusterBorder:'#e2e4ea', titleColor:'#0891b2',
+          stateBkg:'#e0f2fe', stateBorder:'#0891b2', stateTextColor:'#1a1c24',
+          nodeBorder:'#0891b2',
+          compositeBackground:'#f8f9fc', compositeTitleBackground:'#e0f2fe', compositeBorder:'#e2e4ea'
+        }
+      };
+    }
+
+    reRenderMermaid() {
+      if (typeof mermaid === 'undefined') return;
+      const themeConfig = this.getMermaidTheme();
+      document.querySelectorAll('.diagram-container').forEach(container => {
+        const mermaidDiv = container.querySelector('.mermaid');
+        if (!mermaidDiv) return;
+        const source = mermaidDiv.dataset.source;
+        if (!source) return;
+        mermaidDiv.removeAttribute('data-processed');
+        mermaidDiv.innerHTML = source;
+      });
+      mermaid.initialize(Object.assign({
+        startOnLoad: false,
+        fontFamily: 'Inter, sans-serif', fontSize: 14,
+        flowchart: { curve:'basis', padding:20 },
+        er: { useMaxWidth: true }
+      }, themeConfig));
+      mermaid.run({ querySelector: '.mermaid' }).then(() => {
+        this.setupDiagramZoom();
+      });
+    }
+
+    setupRefPanel() {
+      const self = this;
+      if (!this.refPanel) return;
+      this.refPanelClose.addEventListener('click', () => self.closeRefPanel());
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && self.refPanel.classList.contains('open')) {
+          self.closeRefPanel();
+        }
+      });
+      document.addEventListener('click', function(e) {
+        if (self.refPanel.classList.contains('open') && !self.refPanel.contains(e.target) && !e.target.closest('.xref-parent')) {
+          self.closeRefPanel();
+        }
+      });
+    }
+
+    openRefPanel(refId, data) {
+      if (!this.refPanel) return;
+      this.refPanelId.textContent = refId;
+      let html = '<div class="ref-title">' + (data.title || '') + '</div>';
+      if (data.confidence) html += '<span class="badge ref-panel-confidence ' + data.confidence + '">' + data.confidence + '</span>';
+      html += '<div class="ref-summary">' + (data.summary || '') + '</div>';
+      if (data.narrative) html += '<div class="body-text" style="max-width:none;">' + data.narrative + '</div>';
+      if (data.evidence && data.evidence.length) {
+        html += '<div class="ref-evidence"><strong>Evidence:</strong><ul>';
+        data.evidence.forEach(e => { html += '<li>' + e + '</li>'; });
+        html += '</ul></div>';
+      }
+      if (data.related && data.related.length) {
+        html += '<div style="margin-top:16px;"><strong>Related:</strong> ' + data.related.map(r => '<span class="xref" style="cursor:default;">' + r + '</span>').join(', ') + '</div>';
+      }
+      this.refPanelBody.innerHTML = html;
+      this.refPanel.classList.add('open');
+    }
+
+    closeRefPanel() {
+      if (this.refPanel) this.refPanel.classList.remove('open');
+    }
+
+    setupTableOverflow() {
+      document.querySelectorAll('.table-scroll-wrap').forEach(wrap => {
+        const table = wrap.querySelector('table');
+        if (table && table.scrollWidth > wrap.clientWidth) wrap.classList.add('has-overflow');
+      });
+    }
+
+    setupCapabilityPanel() {
+      const self = this;
+      let criteriaData = {};
+      try {
+        const dataEl = document.getElementById('capability-criteria-data');
+        if (dataEl) criteriaData = JSON.parse(dataEl.textContent);
+      } catch (e) { /* no criteria data */ }
+
+      document.querySelectorAll('.capability-table tr[id^="cap-"]').forEach(row => {
+        row.addEventListener('click', function(e) {
+          if (e.target.closest('a')) return; // don't intercept xref clicks
+          const capId = this.id.toUpperCase().replace(/-/g, '-');
+          const cells = this.querySelectorAll('td');
+          const name = cells[1] ? cells[1].textContent : '';
+          const desc = cells[2] ? cells[2].textContent : '';
+          const criteria = criteriaData[capId] || criteriaData[this.id] || [];
+
+          let html = '<div class="ref-title">' + capId + ' — ' + name + '</div>';
+          html += '<div class="ref-summary">' + desc + '</div>';
+          if (criteria.length) {
+            html += '<div style="margin-top:16px;"><strong>Acceptance Criteria:</strong><ul style="margin-top:8px;padding-left:20px;">';
+            criteria.forEach(c => { html += '<li style="margin-bottom:6px;">' + c + '</li>'; });
+            html += '</ul></div>';
+          } else {
+            html += '<div style="margin-top:16px;color:var(--text-muted);">No acceptance criteria defined.</div>';
+          }
+
+          if (self.refPanel) {
+            self.refPanelId.textContent = capId;
+            self.refPanelBody.innerHTML = html;
+            self.refPanel.classList.add('open');
+          }
+        });
+      });
+    }
+
+    setupDiagramZoom() {
+      const overlay = document.getElementById('diagramOverlay');
+      const body = document.getElementById('diagramModalBody');
+      const title = document.getElementById('diagramModalTitle');
+      const zoomLevel = document.getElementById('diagramZoomLevel');
+      const closeBtn = document.getElementById('diagramModalClose');
+      const zoomInBtn = document.getElementById('diagramZoomIn');
+      const zoomOutBtn = document.getElementById('diagramZoomOut');
+      const zoomFitBtn = document.getElementById('diagramZoomFit');
+      if (!overlay) return;
+
+      let zoom = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+
+      function applyTransform() {
+        const svg = body.querySelector('svg');
+        if (!svg) return;
+        svg.style.transform = 'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoom + ')';
+        zoomLevel.textContent = Math.round(zoom * 100) + '%';
+      }
+
+      function fitToView() {
+        const svg = body.querySelector('svg');
+        if (!svg) return;
+        const bodyRect = body.getBoundingClientRect();
+        const svgW = svg.viewBox.baseVal.width || svg.getBBox().width || parseFloat(svg.getAttribute('width')) || 800;
+        const svgH = svg.viewBox.baseVal.height || svg.getBBox().height || parseFloat(svg.getAttribute('height')) || 600;
+        const scaleX = (bodyRect.width - 40) / svgW;
+        const scaleY = (bodyRect.height - 40) / svgH;
+        zoom = Math.min(scaleX, scaleY, 2);
+        panX = (bodyRect.width - svgW * zoom) / 2;
+        panY = (bodyRect.height - svgH * zoom) / 2;
+        applyTransform();
+      }
+
+      function open(diagramDiv) {
+        const svg = diagramDiv.querySelector('svg');
+        if (!svg) return;
+        const clone = svg.cloneNode(true);
+        clone.style.position = 'absolute';
+        body.innerHTML = '';
+        body.appendChild(clone);
+        // Find a title from a nearby heading
+        const heading = diagramDiv.closest('.view')?.querySelector('.section-title, .subsection-title');
+        title.textContent = heading ? heading.textContent : 'Diagram';
+        overlay.classList.remove('hidden');
+        setTimeout(fitToView, 50);
+      }
+
+      function close() {
+        overlay.classList.add('hidden');
+        body.innerHTML = '';
+        zoom = 1; panX = 0; panY = 0;
+      }
+
+      zoomInBtn.addEventListener('click', () => { zoom = Math.min(zoom * 1.25, 5); applyTransform(); });
+      zoomOutBtn.addEventListener('click', () => { zoom = Math.max(zoom / 1.25, 0.1); applyTransform(); });
+      zoomFitBtn.addEventListener('click', fitToView);
+      closeBtn.addEventListener('click', close);
+
+      overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) close();
+      });
+
+      body.addEventListener('wheel', function(e) {
+        e.preventDefault();
+        const rect = body.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const oldZoom = zoom;
+        zoom = e.deltaY < 0 ? Math.min(zoom * 1.1, 5) : Math.max(zoom / 1.1, 0.1);
+        panX = mx - (mx - panX) * (zoom / oldZoom);
+        panY = my - (my - panY) * (zoom / oldZoom);
+        applyTransform();
+      }, { passive: false });
+
+      body.addEventListener('mousedown', function(e) {
+        dragging = true; startX = e.clientX - panX; startY = e.clientY - panY;
+      });
+      body.addEventListener('mousemove', function(e) {
+        if (!dragging) return;
+        panX = e.clientX - startX; panY = e.clientY - startY;
+        applyTransform();
+      });
+      body.addEventListener('mouseup', () => { dragging = false; });
+      body.addEventListener('mouseleave', () => { dragging = false; });
+
+      document.querySelectorAll('.diagram-container').forEach(div => {
+        div.style.cursor = 'zoom-in';
+        div.title = 'Click to zoom';
+        div.addEventListener('click', function(e) {
+          if (e.target.closest('a')) return;
+          open(div);
+        });
+      });
+    }
+  }
+
+  // ----------------------------
+  // Initialize on DOM ready
+  // ----------------------------
+  document.addEventListener('DOMContentLoaded', () => {
+    new SysDesignPresentation();
+  });
+
+})();
+</script>
+
+</body>
+</html>

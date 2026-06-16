@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Browser (Dev)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="static/vendor/js-yaml.min.js"></script>
+<script src="static/vendor/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="static/lib/cytoscape.min.js"></script>
+<script src="static/lib/layout-base.js"></script>
+<script src="static/lib/cose-base.js"></script>
+<script src="static/lib/cytoscape-cose-bilkent.js"></script>
+<script src="static/lib/dagre.min.js"></script>
+<script src="static/lib/cytoscape-dagre.js"></script>
+<link rel="stylesheet" href="static/app.css">
+<script>
+// Dev mode: shim File System API with HTTP fetch
+// Server must be running from research/ root: python3 -m http.server 8234
+const DEV_BASE = 'http://localhost:8234';
+const DEV_DOMAINS = {
+  'research-domain-tokenized': [
+    "adversarial/workstreams/001/manifest.json","adversarial/workstreams/001/pass-1-analysis.md","adversarial/workstreams/001/pass-1-arbiter.md","adversarial/workstreams/001/pass-1-counter-arguments.md","adversarial/workstreams/001/pass-1-research-briefing.md","adversarial/workstreams/001/pass-1-research.md","adversarial/workstreams/001/pass-1-review.md","adversarial/workstreams/001/pass-1-verdict.json","adversarial/workstreams/001/pass-2-analysis.md","adversarial/workstreams/001/pass-2-arbiter.md","adversarial/workstreams/001/pass-2-counter-arguments.md","adversarial/workstreams/001/pass-2-research-briefing.md","adversarial/workstreams/001/pass-2-research.md","adversarial/workstreams/001/pass-2-review.md","adversarial/workstreams/001/pass-2-verdict.json","adversarial/workstreams/001/pass-3-analysis.md","adversarial/workstreams/001/pass-3-arbiter.md","adversarial/workstreams/001/pass-3-counter-arguments.md","adversarial/workstreams/001/pass-3-research.md","adversarial/workstreams/001/pass-3-review.md","adversarial/workstreams/001/pass-3-verdict.json","adversarial/workstreams/001/pi-feedback.md","adversarial/workstreams/001/question.md","adversarial/workstreams/001/synthesis.md",
+    "adversarial/workstreams/002/manifest.json","adversarial/workstreams/002/pass-1-analysis.md","adversarial/workstreams/002/pass-1-arbiter.md","adversarial/workstreams/002/pass-1-counter-arguments.md","adversarial/workstreams/002/pass-1-research.md","adversarial/workstreams/002/pass-1-review.md","adversarial/workstreams/002/pass-1-verdict.json","adversarial/workstreams/002/question.md","adversarial/workstreams/002/synthesis.md",
+    "adversarial/workstreams/003/cari-network-research.md","adversarial/workstreams/003/manifest.json","adversarial/workstreams/003/pass-1-analysis.md","adversarial/workstreams/003/pass-1-arbiter.md","adversarial/workstreams/003/pass-1-counter-arguments.md","adversarial/workstreams/003/pass-1-research-briefing.md","adversarial/workstreams/003/pass-1-research.md","adversarial/workstreams/003/pass-1-review.md","adversarial/workstreams/003/pass-2-analysis.md","adversarial/workstreams/003/pass-2-arbiter.md","adversarial/workstreams/003/pass-2-counter-arguments.md","adversarial/workstreams/003/pass-2-research-briefing.md","adversarial/workstreams/003/pass-2-research.md","adversarial/workstreams/003/pass-2-review.md","adversarial/workstreams/003/pass-2-verdict.json","adversarial/workstreams/003/pass-3-analysis.md","adversarial/workstreams/003/pass-3-arbiter.md","adversarial/workstreams/003/pass-3-counter-arguments.md","adversarial/workstreams/003/pass-3-research.md","adversarial/workstreams/003/pass-3-review.md","adversarial/workstreams/003/pass-3-verdict.json","adversarial/workstreams/003/pi-feedback.md","adversarial/workstreams/003/question.md","adversarial/workstreams/003/synthesis.md",
+    "adversarial/workstreams/004/manifest.json","adversarial/workstreams/004/pass-1-analysis.md","adversarial/workstreams/004/pass-1-arbiter.md","adversarial/workstreams/004/pass-1-counter-arguments.md","adversarial/workstreams/004/pass-1-research-briefing.md","adversarial/workstreams/004/pass-1-research.md","adversarial/workstreams/004/pass-1-review.md","adversarial/workstreams/004/pass-1-verdict.json","adversarial/workstreams/004/pass-2-analysis.md","adversarial/workstreams/004/pass-2-arbiter.md","adversarial/workstreams/004/pass-2-counter-arguments.md","adversarial/workstreams/004/pass-2-research-briefing.md","adversarial/workstreams/004/pass-2-research.md","adversarial/workstreams/004/pass-2-review.md","adversarial/workstreams/004/pass-2-verdict.json","adversarial/workstreams/004/pass-3-analysis.md","adversarial/workstreams/004/pass-3-arbiter.md","adversarial/workstreams/004/pass-3-counter-arguments.md","adversarial/workstreams/004/pass-3-research.md","adversarial/workstreams/004/pass-3-review.md","adversarial/workstreams/004/pass-3-verdict.json","adversarial/workstreams/004/pi-feedback.md","adversarial/workstreams/004/question.md","adversarial/workstreams/004/synthesis.md",
+    "CLAUDE.md","DECISIONS.md",
+    "deep-dives/DD-TKN-1-what-is-a-tokenized-deposit.md","deep-dives/DD-TKN-10-cross-border-retail-payments-remittances.md","deep-dives/DD-TKN-10-retail-programmable-deposits-dvp-value-proposition.md","deep-dives/DD-TKN-11-settlement-mechanics-operational-examples.md","deep-dives/DD-TKN-12-per-asset-type-product-architecture.md","deep-dives/DD-TKN-13-universal-banking-core-capability-map.md","deep-dives/DD-TKN-2-failure-modes-risks-edge-cases.md","deep-dives/DD-TKN-3-public-vs-private-blockchain-privacy.md","deep-dives/DD-TKN-4-settlement-risk-on-chain-visibility.md","deep-dives/DD-TKN-5-universal-deposit-portability.md","deep-dives/DD-TKN-6-bank-issued-stablecoin-regulatory-landscape.md","deep-dives/DD-TKN-7-basel-iii-lcr-tokenized-deposits.md","deep-dives/DD-TKN-8-corporate-treasury-instrument-selection.md","deep-dives/DD-TKN-9-huang-keister-welfare-threshold-regulatory-costs.md",
+    "HISTORY.md","OPEN-QUESTIONS.md",
+    "presentation/conference.html","presentation/educational.html","presentation/index.html","presentation/internal.html",
+    "session-notes/2026-03-03-summary.md",
+    "THESIS.md"
+  ],
+  'sysdesign-agentic-thinking': [
+    "COVERAGE.md","BRIEF.md","ARCHITECTURE.md","STACK.md","CROSS-CUTTING.md","SPEC.md","PRD.md",
+    "DECISIONS.md","OPEN-QUESTIONS.md","HISTORY.md","CLAUDE.md",
+    "session-notes/.gitkeep","deep-dives/.gitkeep","change-sets/.gitkeep"
+  ]
+};
+const DEV_KEYSTONE_FILES = ['DOMAIN-REGISTRY.md'];
+
+// Create fake FileHandle objects that fetch via HTTP
+function createHttpFileHandle(baseUrl, filePath) {
+  return {
+    kind: 'file',
+    name: filePath.split('/').pop(),
+    getFile: async () => {
+      const resp = await fetch(`${baseUrl}/${filePath}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${filePath}`);
+      const text = await resp.text();
+      return { text: async () => text };
+    }
+  };
+}
+
+// Flag dev mode — the bottom <script> block handles actual loading
+window.__DEV_MODE__ = true;
+</script>
+</head>
+<body>
+
+<div id="app">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <h1 class="logo">Research Browser</h1>
+      <button id="open-dir-btn" title="Open research directory">Open Directory</button>
+    </div>
+
+    <div id="domain-selector-wrap" class="hidden">
+      <select id="domain-selector"></select>
+    </div>
+
+    <div id="search-wrap" class="hidden">
+      <input type="text" id="search-input" placeholder="Search files..." autocomplete="off">
+      <div id="search-results" class="hidden"></div>
+    </div>
+
+    <nav id="file-tree"></nav>
+  </aside>
+
+  <!-- Main content -->
+  <main id="main">
+    <div id="breadcrumbs"></div>
+    <div id="view-toggle" class="hidden">
+      <button id="btn-doc-view" class="active" title="Document view">Doc</button>
+      <button id="btn-graph-view" title="Graph view">Graph</button>
+    </div>
+    <div id="content">
+      <div id="welcome">
+        <h2>Research Browser (Dev Mode)</h2>
+        <p>Loading domain data via HTTP...</p>
+      </div>
+    </div>
+    <div id="graph-container" class="hidden">
+      <div id="graph-toolbar">
+        <div class="graph-filters">
+          <button class="graph-type-btn active" data-type="T" title="Thesis points">T</button>
+          <button class="graph-type-btn active" data-type="Q" title="Open questions">Q</button>
+          <button class="graph-type-btn active" data-type="D" title="Decisions">D</button>
+        </div>
+        <div id="graph-domain-legend" class="graph-domain-legend"></div>
+        <button id="graph-fit-btn" title="Fit to screen">Fit</button>
+        <input id="graph-search" type="text" placeholder="Search nodes..." autocomplete="off">
+      </div>
+      <div id="graph-cy"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Quick Jump Modal (Cmd+K) -->
+<div id="quick-jump-overlay" class="hidden">
+  <div id="quick-jump-modal">
+    <input type="text" id="quick-jump-input" placeholder="Jump to ID (e.g. T-TKN-5)..." autocomplete="off">
+    <div id="quick-jump-results"></div>
+  </div>
+</div>
+
+<!-- Diagram Zoom Modal -->
+<div id="diagram-overlay" class="hidden">
+  <div id="diagram-modal">
+    <div id="diagram-modal-header">
+      <span id="diagram-modal-title">Diagram</span>
+      <div id="diagram-zoom-controls">
+        <button id="diagram-zoom-in" title="Zoom in">+</button>
+        <span id="diagram-zoom-level">100%</span>
+        <button id="diagram-zoom-out" title="Zoom out">&minus;</button>
+        <button id="diagram-zoom-fit" title="Fit to view">Fit</button>
+      </div>
+      <button id="diagram-modal-close">&times;</button>
+    </div>
+    <div id="diagram-modal-body"></div>
+  </div>
+</div>
+
+<script src="static/app.js"></script>
+<script>
+// Dev mode bootstrap: inject HTTP-backed file handles into the app
+(async () => {
+  const DEV_BASE_URL = 'http://localhost:8234';
+
+  // Build domain objects with HTTP-backed file maps
+  const domainEntries = [];
+  for (const [dirName, files] of Object.entries(DEV_DOMAINS)) {
+    // For research domains, strip prefix; for derived domains, use dirName as name
+    const isResearch = dirName.startsWith('research-domain-');
+    const domainName = isResearch ? dirName.replace('research-domain-', '') : dirName;
+    const filesMap = new Map();
+
+    for (const filePath of files) {
+      filesMap.set(filePath, createHttpFileHandle(`${DEV_BASE_URL}/${dirName}`, filePath));
+      // Also register directory markers for folders
+      const parts = filePath.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        const dirPath = parts.slice(0, i).join('/') + '/';
+        if (!filesMap.has(dirPath)) {
+          filesMap.set(dirPath, { kind: 'directory' });
+        }
+      }
+    }
+
+    domainEntries.push({
+      name: domainName,
+      dirName: dirName,
+      prefix: '',
+      description: '',
+      status: '',
+      isDerived: false,
+      parentPrefix: null,
+      artifactType: null,
+      dirHandle: null,
+      files: filesMap
+    });
+  }
+
+  // Call the dev hook exposed by app.js
+  if (window.__devLoadResearch) {
+    let registryText = '';
+    try {
+      const resp = await fetch(`${DEV_BASE_URL}/research-keystone/DOMAIN-REGISTRY.md`);
+      if (resp.ok) registryText = await resp.text();
+    } catch (_) {}
+    await window.__devLoadResearch(domainEntries, registryText);
+  } else {
+    console.error('Dev hook not found — app.js may not have loaded yet');
+    document.getElementById('content').innerHTML = '<div id="welcome"><h2>Dev Hook Missing</h2><p>Reload the page.</p></div>';
+  }
+})();
+</script>
+</body>
+</html>

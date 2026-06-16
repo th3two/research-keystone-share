@@ -1,0 +1,18 @@
+{
+  "name": "research-keystone",
+  "description": "Research methodology system for thesis-driven investigation and synthesis",
+  "owner": {
+    "name": "Tarun Mistry",
+    "email": "tarun.mistry@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "research-keystone",
+      "description": "Research methodology system: research domains, derived artifacts (sysdesign, runbook), adversarial investigation, multi-agent design review, mutation lifecycle.",
+      "author": {
+        "name": "Tarun Mistry"
+      },
+      "source": "./"
+    }
+  ]
+}

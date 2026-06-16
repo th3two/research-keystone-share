@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch",
+      "Bash(ls *)",
+      "Bash(mkdir *)",
+      "Bash(wc *)",
+      "Bash(git status *)",
+      "Bash(git log *)",
+      "Bash(git diff *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git rm *)",
+      "Bash(git mv *)",
+      "Write(adversarial/**)",
+      "Edit(adversarial/**)",
+      "Edit(*.md)",
+      "Write(deep-dives/**)",
+      "Edit(deep-dives/**)",
+      "Write(session-notes/**)",
+      "Edit(session-notes/**)",
+      "Write(presentation/**)",
+      "Edit(presentation/**)",
+      "Write(.claude/**)",
+      "Edit(.claude/**)",
+      "Bash(rm adversarial/reviews/*/_preflight_test.md)"
+    ]
+  }
+}

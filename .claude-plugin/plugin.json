@@ -1,0 +1,12 @@
+{
+  "name": "research-keystone",
+  "version": "1.0.3",
+  "description": "Research methodology system: research domains, derived artifacts (sysdesign, runbook), adversarial investigation, multi-agent design review, mutation lifecycle.",
+  "author": {
+    "name": "Tarun Mistry"
+  },
+  "skills": [
+    "./skills/",
+    "./templates/artifact-types/system-design/skills/"
+  ]
+}

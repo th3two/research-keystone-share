@@ -1,0 +1,4161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--
+  Keystone Research — Showcase
+  Type:       showcase
+  Generated:  2026-02-27
+  Protocol:   SHOWCASE.md
+  Sources:    CLAUDE.md, ADVERSARIAL.md, SYNTHESIS.md, PRESENTATION.md
+  Phase:      2 (interactive demo)
+-->
+<title>Research Engine — Keystone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   1. VARIABLES & RESET
+   ============================================ */
+:root {
+  /* Core palette */
+  --bg:          #06060e;
+  --bg-surface:  #0c0c18;
+  --bg-card:     #10101f;
+  --border:      #1a1a2e;
+  --border-glow: #1e1e3a;
+  --text:        #e2e2ef;
+  --text-dim:    #7a7a95;
+  --text-muted:  #50506a;
+
+  /* Amber accent for showcase */
+  --accent:      #f59e0b;
+  --accent-dim:  rgba(245, 158, 11, 0.15);
+  --accent-glow: rgba(245, 158, 11, 0.25);
+
+  /* Semantic colors */
+  --warm:        #ff6b4a;
+  --warm-dim:    rgba(255, 107, 74, 0.15);
+  --purple:      #a78bfa;
+  --purple-dim:  rgba(167, 139, 250, 0.15);
+  --green:       #34d399;
+  --green-dim:   rgba(52, 211, 153, 0.15);
+  --cyan:        #4df0ff;
+  --cyan-dim:    rgba(77, 240, 255, 0.15);
+
+  /* Layout */
+  --section-pad: clamp(80px, 12vh, 140px);
+  --content-w:   min(960px, 92vw);
+  --wide-w:      min(1140px, 94vw);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 17px;
+  overflow: hidden;
+  height: 100vh;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(245, 158, 11, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 158, 11, 0.02) 1px, transparent 1px);
+  background-size: 80px 80px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+::selection {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+/* ============================================
+   2. TYPOGRAPHY
+   ============================================ */
+h1, h2, h3, h4 {
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dim { color: var(--text-dim); }
+.muted { color: var(--text-muted); }
+.accent { color: var(--accent); }
+.warm { color: var(--warm); }
+.purple { color: var(--purple); }
+.green { color: var(--green); }
+
+/* ============================================
+   3. LAYOUT — SLIDE SYSTEM
+   ============================================ */
+.section {
+  position: absolute;
+  inset: 0;
+  height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: var(--section-pad) 0;
+}
+
+.section::-webkit-scrollbar { display: none; }
+
+.section.active {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.section.slide-exit-up {
+  opacity: 0;
+  transform: translateY(-40px);
+}
+
+.section.slide-exit-down {
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.section.slide-enter-up {
+  transform: translateY(-40px);
+}
+
+.section.slide-enter-down {
+  transform: translateY(40px);
+}
+
+.section--compact {
+  padding: clamp(40px, 6vh, 80px) 0;
+}
+
+.section--compact .container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.container {
+  width: var(--content-w);
+  margin: 0 auto;
+}
+
+.container.wide {
+  width: var(--wide-w);
+}
+
+/* ============================================
+   4. SCROLL REVEAL
+   ============================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+.reveal-delay-5 { transition-delay: 0.5s; }
+.reveal-delay-6 { transition-delay: 0.6s; }
+.reveal-delay-7 { transition-delay: 0.7s; }
+.reveal-delay-8 { transition-delay: 0.8s; }
+
+.reveal-left {
+  opacity: 0;
+  transform: translateX(-28px);
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-left.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ============================================
+   5. HERO
+   ============================================ */
+#hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  padding: 0;
+}
+
+#end {
+  align-items: center;
+  padding: 0;
+}
+
+#hero .container {
+  width: var(--wide-w);
+}
+
+.hero-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 40px;
+  opacity: 0;
+  animation: fadeUp 1s 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-title {
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin-bottom: 32px;
+  opacity: 0;
+  animation: fadeUp 1s 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-sub {
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: 300;
+  color: var(--text-dim);
+  max-width: 600px;
+  margin: 0 auto 60px;
+  line-height: 1.6;
+  opacity: 0;
+  animation: fadeUp 1s 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-line {
+  width: 80px;
+  height: 1px;
+  background: var(--accent);
+  margin: 0 auto 60px;
+  opacity: 0;
+  animation: expandLine 1s 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes expandLine {
+  from { opacity: 0; width: 0; }
+  to   { opacity: 1; width: 80px; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; }
+  50%      { opacity: 1; }
+}
+
+/* ============================================
+   6. SECTION HEADERS
+   ============================================ */
+.section-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  margin-bottom: 20px;
+  line-height: 1.1;
+}
+
+.section-claim {
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 300;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 48px;
+  max-width: 780px;
+}
+
+/* ============================================
+   7. COMPONENTS
+   ============================================ */
+
+/* --- Pull quote --- */
+.pullquote {
+  font-size: clamp(20px, 2.8vw, 28px);
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--text);
+  padding: 40px 0;
+  margin: 40px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.pullquote .accent-mark {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 60px;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* --- Card grid --- */
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 40px 0;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 28px;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.card:hover {
+  border-color: var(--accent-dim);
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.05);
+}
+
+.card .card-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.card p {
+  font-size: 15px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* --- Properties --- */
+.properties {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 40px 0;
+}
+
+.property {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.property-marker {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.property-content { flex: 1; }
+
+.property-label {
+  font-weight: 500;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.property-desc {
+  font-size: 15px;
+  color: var(--text-dim);
+}
+
+/* --- Stats row --- */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin: 40px 0;
+}
+
+.stat-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+/* --- Layers stack --- */
+.layers-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 48px 0;
+}
+
+.layer-block {
+  padding: 32px;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+.layer-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+}
+
+.layer-block.layer-green     { background: linear-gradient(90deg, var(--green-dim),  var(--bg-card)); }
+.layer-block.layer-green::before  { background: var(--green); }
+.layer-block.layer-accent    { background: linear-gradient(90deg, var(--accent-dim), var(--bg-card)); }
+.layer-block.layer-accent::before { background: var(--accent); }
+.layer-block.layer-purple    { background: linear-gradient(90deg, var(--purple-dim), var(--bg-card)); }
+.layer-block.layer-purple::before { background: var(--purple); }
+.layer-block.layer-warm      { background: linear-gradient(90deg, var(--warm-dim),   var(--bg-card)); }
+.layer-block.layer-warm::before   { background: var(--warm); }
+.layer-block.layer-cyan      { background: linear-gradient(90deg, var(--cyan-dim),   var(--bg-card)); }
+.layer-block.layer-cyan::before   { background: var(--cyan); }
+
+.layer-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.layer-block.layer-green  .layer-label { color: var(--green); }
+.layer-block.layer-accent .layer-label { color: var(--accent); }
+.layer-block.layer-purple .layer-label { color: var(--purple); }
+.layer-block.layer-warm   .layer-label { color: var(--warm); }
+.layer-block.layer-cyan   .layer-label { color: var(--cyan); }
+
+.layer-title {
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.layer-desc {
+  font-size: 15px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* --- Progression diagram --- */
+.progression-diagram {
+  margin: 48px 0;
+  width: 100%;
+}
+
+.progression-diagram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.progression-diagram .mobile-svg { display: none; }
+
+@media (max-width: 768px) {
+  .progression-diagram .desktop-svg { display: none; }
+  .progression-diagram .mobile-svg { display: block; }
+}
+
+/* --- Body text --- */
+.body-text {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--text-dim);
+  margin-bottom: 24px;
+}
+
+.body-text strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* --- Footnote --- */
+.footnote {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+/* --- File tree --- */
+.file-tree {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-dim);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px 28px;
+  margin: 40px 0;
+  white-space: pre;
+}
+
+.file-tree .dir {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.file-tree .file {
+  color: var(--text-dim);
+}
+
+.file-tree .comment {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ============================================
+   8. TERMINAL WINDOWS
+   ============================================ */
+.terminal {
+  background: #1a1a2e;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 40px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #0f0f1e;
+  border-bottom: 1px solid var(--border);
+}
+
+.terminal-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.terminal-dot.red    { background: #ff5f57; }
+.terminal-dot.yellow { background: #febc2e; }
+.terminal-dot.green  { background: #28c840; }
+
+.terminal-title {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.terminal-body {
+  padding: 20px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--text-dim);
+}
+
+.terminal-body .prompt { color: var(--accent); }
+.terminal-body .cmd { color: var(--text); font-weight: 500; }
+.terminal-body .ok { color: var(--green); }
+.terminal-body .em { color: var(--text); font-weight: 500; }
+.terminal-body .sep { color: var(--text-muted); }
+.terminal-body .hi { color: var(--accent); }
+.terminal-body .lo { color: var(--text-muted); }
+.terminal-body .pu { color: var(--purple); }
+
+/* ============================================
+   9. DEMO ZONE
+   ============================================ */
+
+/* Demo slide (super-slide) */
+.demo-slide {
+  position: absolute;
+  inset: 0;
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.demo-slide.active {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.demo-slide.slide-exit-up { opacity: 0; transform: translateY(-40px); }
+.demo-slide.slide-exit-down { opacity: 0; transform: translateY(40px); }
+.demo-slide.slide-enter-up { transform: translateY(-40px); }
+.demo-slide.slide-enter-down { transform: translateY(40px); }
+
+/* --- Breadcrumb bar (grouped tracks) --- */
+.demo-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 28px;
+  position: relative;
+  justify-content: center;
+}
+
+.bc-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bc-group-container {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px 10px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border);
+  position: relative;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.bc-group-container.bc-group--amber { border-color: rgba(245, 158, 11, 0.2); }
+.bc-group-container.bc-group--cyan  { border-color: rgba(77, 240, 255, 0.2); }
+.bc-group-container.bc-group--purple { border-color: rgba(167, 139, 250, 0.2); }
+
+.bc-group-container.bc-group--cyan {
+  padding: 10px 18px 14px;
+  gap: 12px;
+}
+
+.bc-group-container.bc-group--amber.group-active  { border-color: var(--accent); background: rgba(245, 158, 11, 0.06); }
+.bc-group-container.bc-group--cyan.group-active   { border-color: var(--cyan); background: rgba(77, 240, 255, 0.06); }
+.bc-group-container.bc-group--purple.group-active  { border-color: var(--purple); background: rgba(167, 139, 250, 0.06); }
+
+.bc-group-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  white-space: nowrap;
+  color: var(--text-muted);
+  transition: color 0.3s ease;
+}
+
+.bc-group-tag.amber  { color: rgba(245, 158, 11, 0.5); }
+.bc-group-tag.cyan   { color: rgba(77, 240, 255, 0.5); }
+.bc-group-tag.purple { color: rgba(167, 139, 250, 0.5); }
+
+.group-active .bc-group-tag.amber  { color: var(--accent); }
+.group-active .bc-group-tag.cyan   { color: var(--cyan); }
+.group-active .bc-group-tag.purple { color: var(--purple); }
+
+.bc-group-container.bc-group--cyan .bc-group-tag {
+  font-size: 10px;
+}
+
+.bc-pill {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.bc-pill.bc-pill--cyan {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+  border-width: 2.5px;
+}
+
+.bc-pill:hover { color: var(--text-dim); }
+.bc-pill.bc-pill--amber:hover { border-color: rgba(245, 158, 11, 0.4); }
+.bc-pill.bc-pill--cyan:hover  { border-color: rgba(77, 240, 255, 0.4); }
+.bc-pill.bc-pill--purple:hover { border-color: rgba(167, 139, 250, 0.4); }
+
+/* Active states */
+.bc-pill.active-amber {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(245, 158, 11, 0.1);
+}
+
+.bc-pill.active-cyan {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: var(--bg);
+  box-shadow: 0 0 20px rgba(77, 240, 255, 0.25), 0 0 40px rgba(77, 240, 255, 0.1);
+}
+
+.bc-pill.active-purple {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: var(--bg);
+  box-shadow: 0 0 20px rgba(167, 139, 250, 0.25), 0 0 40px rgba(167, 139, 250, 0.1);
+}
+
+/* Completed states */
+.bc-pill.done-amber {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.bc-pill.done-cyan {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+.bc-pill.done-purple {
+  border-color: var(--purple);
+  background: var(--purple-dim);
+  color: var(--purple);
+}
+
+/* Cycle arrow below investigation bubble */
+.bc-cycle-arrow {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  color: rgba(77, 240, 255, 0.25);
+  background: var(--bg);
+  padding: 0 6px;
+  line-height: 1;
+  transition: color 0.3s ease;
+  user-select: none;
+  z-index: 3;
+}
+
+.bc-cycle-arrow.arrow-active {
+  color: var(--cyan);
+}
+
+/* Connector between groups */
+.bc-connector {
+  display: flex;
+  align-items: center;
+  width: 32px;
+  height: 30px;
+  position: relative;
+  margin: 0 2px;
+  margin-top: 0;
+}
+
+.bc-connector-fill {
+  width: 100%;
+  height: 0;
+  border-top: 1.5px dashed var(--border);
+  position: relative;
+  transition: border-color 0.4s ease;
+}
+
+.bc-connector::after {
+  content: '›';
+  position: absolute;
+  right: -2px;
+  font-size: 16px;
+  color: var(--border);
+  line-height: 1;
+  transition: color 0.4s ease;
+}
+
+.bc-connector.filled .bc-connector-fill {
+  border-top-color: var(--accent);
+}
+
+.bc-connector.filled::after {
+  color: var(--accent);
+}
+
+.bc-connector.filled-cyan .bc-connector-fill {
+  border-top-color: var(--cyan);
+}
+
+.bc-connector.filled-cyan::after {
+  color: var(--cyan);
+}
+
+/* Pill + label pairs */
+.bc-pill-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-step-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color 0.3s ease;
+}
+
+.bc-step-name.name-active-amber  { color: var(--accent); }
+.bc-step-name.name-active-cyan   { color: var(--cyan); }
+.bc-step-name.name-active-purple { color: var(--purple); }
+
+.bc-group-container.bc-group--cyan .bc-step-name {
+  font-size: 11px;
+}
+
+/* --- Split layout --- */
+.demo-split {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62fr 38fr;
+  gap: 24px;
+  width: min(1280px, 94vw);
+  max-height: calc(100vh - 160px);
+  align-items: start;
+}
+
+/* --- Demo terminal --- */
+.demo-terminal {
+  background: #1a1a2e;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.demo-terminal .terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #0f0f1e;
+  border-bottom: 1px solid var(--border);
+}
+
+.demo-terminal-body {
+  padding: 20px;
+  height: calc(100vh - 260px);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--text-dim);
+  position: relative;
+}
+
+.demo-terminal-body .prompt { color: var(--accent); }
+.demo-terminal-body .cmd { color: var(--text); font-weight: 500; }
+.demo-terminal-body .ok { color: var(--green); }
+.demo-terminal-body .em { color: var(--text); font-weight: 500; }
+.demo-terminal-body .sep { color: var(--text-muted); }
+.demo-terminal-body .hi { color: var(--accent); }
+.demo-terminal-body .lo { color: var(--text-muted); }
+.demo-terminal-body .pu { color: var(--purple); }
+
+/* Typing cursor */
+.demo-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  background: var(--accent);
+  vertical-align: text-bottom;
+  animation: blink 0.8s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+
+/* Terminal content transitions */
+.demo-terminal-content {
+  transition: opacity 0.15s ease;
+}
+
+.demo-terminal-content.fading {
+  opacity: 0;
+}
+
+.demo-cursor.fading {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.demo-stream-output {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.demo-phase-sep {
+  white-space: pre-wrap;
+}
+
+.demo-phase-container.fading {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.demo-idle-cursor {
+  display: block;
+  margin-top: 4px;
+}
+
+.demo-idle-cursor .demo-cursor {
+  margin-left: 2px;
+}
+
+.demo-step-separator {
+  height: 24px;
+}
+
+.demo-step-container.fading {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* --- Text panel --- */
+.demo-text-panel {
+  padding: 20px 0 20px 20px;
+}
+
+.demo-text-panel-content {
+  transition: opacity 0.15s ease;
+}
+
+.demo-text-panel-content.fading {
+  opacity: 0;
+}
+
+.demo-text-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 52px;
+  font-weight: 300;
+  color: var(--border-glow);
+  line-height: 1;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+}
+
+.demo-text-title {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+  line-height: 1.15;
+}
+
+.demo-text-desc {
+  font-size: 17px;
+  font-weight: 300;
+  color: var(--text-dim);
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+
+.demo-callouts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.demo-callout {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.demo-callout-marker {
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  margin-top: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+.demo-callout-text {
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+.demo-callout-text strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ============================================
+   10. ARTIFACT OVERLAY
+   ============================================ */
+.artifact-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 24px 32px 0;
+  background: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.artifact-overlay.visible {
+  opacity: 1;
+}
+
+.artifact-card {
+  width: min(480px, 40vw);
+  max-height: 50vh;
+  pointer-events: auto;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  padding: 32px 36px;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.5), 0 0 30px rgba(245, 158, 11, 0.05);
+  transform: scale(0.96);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.artifact-overlay.visible .artifact-card {
+  transform: scale(1);
+}
+
+.artifact-card .artifact-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+
+.artifact-card h3 {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+  margin: 20px 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.artifact-card h3:first-of-type {
+  margin-top: 0;
+}
+
+.artifact-card p,
+.artifact-card li {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+.artifact-card ul {
+  list-style: none;
+  padding: 0;
+}
+
+.artifact-card li {
+  padding: 4px 0;
+  padding-left: 16px;
+  position: relative;
+}
+
+.artifact-card li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+}
+
+.artifact-card .confidence-tag {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-right: 6px;
+}
+
+.confidence-tag.high {
+  color: var(--green);
+  background: var(--green-dim);
+}
+
+.confidence-tag.medium {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.confidence-tag.low {
+  color: var(--warm);
+  background: var(--warm-dim);
+}
+
+.artifact-card .impl-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.artifact-card .impl-item:last-child {
+  border-bottom: none;
+}
+
+.artifact-card .impl-item .impl-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.artifact-card .impl-item .impl-source {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.artifact-card .impl-item .impl-desc {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+.artifact-card .impl-meta {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.artifact-card .pres-section {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.artifact-card .pres-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 20px;
+}
+
+.artifact-card .pres-name {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.artifact-card .pres-type {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+/* ============================================
+   10b. SYNTHESIS SLIDE-IN PANEL
+   ============================================ */
+.synthesis-panel {
+  position: absolute;
+  top: 30vh;
+  right: 3%;
+  bottom: 0;
+  width: min(720px, 62%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 16px 16px 24px 0;
+  pointer-events: none;
+  transform: translateX(110%);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.synthesis-panel.visible {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* --- Terminal reaction effects when synthesis panel is visible --- */
+.demo-terminal,
+.demo-text-panel {
+  transition: filter 0.5s ease, opacity 0.5s ease;
+}
+
+.synth-active .demo-terminal,
+.synth-active .demo-text-panel {
+  filter: blur(2px);
+  opacity: 0.6;
+}
+
+/* --- Synthesis callout: speech bubble --- */
+.synth-callout {
+  position: absolute;
+  top: 20px;
+  right: calc(100% + 40px);
+  width: 260px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--purple);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 24px rgba(167, 139, 250, 0.15);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease 0.5s;
+  z-index: 26;
+}
+
+.synthesis-panel.visible .synth-callout {
+  opacity: 1;
+}
+
+/* Wedge tail pointing right (border) */
+.synth-callout::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  right: -14px;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 14px solid var(--purple);
+}
+
+/* Wedge tail inner fill (matches background) */
+.synth-callout::before {
+  content: '';
+  position: absolute;
+  top: 25px;
+  right: -11px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 12px solid var(--bg-card);
+  z-index: 1;
+}
+
+.synth-callout p {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0;
+}
+
+.synthesis-ide {
+  background: #fafafa;
+  border: 1px solid #d0d7de;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: -12px 0 50px rgba(0, 0, 0, 0.4), -4px 0 16px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  width: 100%;
+}
+
+.synthesis-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #16162a;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.synthesis-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.synthesis-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+.synthesis-dot.red { background: #ff5f57; }
+.synthesis-dot.yellow { background: #febc2e; }
+.synthesis-dot.green { background: #28c840; }
+
+.synthesis-filename {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.synthesis-file-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.synthesis-body {
+  padding: 24px 28px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #586069;
+}
+
+.synthesis-body h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #24292e;
+  font-family: 'Inter', -apple-system, sans-serif;
+  margin: 16px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e1e4e8;
+  letter-spacing: -0.01em;
+}
+
+.synthesis-body h3:first-child {
+  margin-top: 0;
+}
+
+.synthesis-body p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #586069;
+  font-family: 'Inter', -apple-system, sans-serif;
+  margin-bottom: 8px;
+}
+
+.synthesis-body ul {
+  list-style: disc;
+  padding-left: 20px;
+  margin-bottom: 8px;
+}
+
+.synthesis-body li {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #586069;
+  padding: 3px 0;
+}
+
+.synthesis-body li::before {
+  display: none;
+}
+
+.synthesis-body .confidence-tag {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-right: 4px;
+}
+
+.synthesis-body .confidence-tag.high {
+  color: #1a7f37;
+  background: #dafbe1;
+}
+
+.synthesis-body .confidence-tag.medium {
+  color: #9a6700;
+  background: #fff8c5;
+}
+
+.synthesis-body .confidence-tag.low {
+  color: #cf222e;
+  background: #ffebe9;
+}
+
+/* ============================================
+   10c. PRESENTATION BROWSER PANEL
+   ============================================ */
+.presentation-panel {
+  position: absolute;
+  top: 30vh;
+  right: 3%;
+  bottom: 0;
+  width: min(720px, 62%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 16px 16px 24px 0;
+  pointer-events: none;
+  transform: translateX(110%);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.presentation-panel.visible {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.pres-active .demo-terminal,
+.pres-active .demo-text-panel {
+  filter: blur(2px);
+  opacity: 0.6;
+}
+
+/* --- Presentation callout: speech bubble --- */
+.pres-callout {
+  position: absolute;
+  top: 20px;
+  right: calc(100% + 40px);
+  width: 260px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--accent);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 24px rgba(245, 158, 11, 0.15);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease 0.5s;
+  z-index: 26;
+}
+
+.presentation-panel.visible .pres-callout {
+  opacity: 1;
+}
+
+/* Wedge tail pointing right (border) */
+.pres-callout::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  right: -14px;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 14px solid var(--accent);
+}
+
+/* Wedge tail inner fill (matches background) */
+.pres-callout::before {
+  content: '';
+  position: absolute;
+  top: 25px;
+  right: -11px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 12px solid var(--bg-card);
+  z-index: 1;
+}
+
+.pres-callout p {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0;
+}
+
+/* --- Browser chrome --- */
+.pres-browser {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glow);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: -12px 0 50px rgba(0, 0, 0, 0.4), -4px 0 16px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  width: 100%;
+}
+
+.pres-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #16162a;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pres-browser-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.pres-browser-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+.pres-browser-dot.red { background: #ff5f57; }
+.pres-browser-dot.yellow { background: #febc2e; }
+.pres-browser-dot.green { background: #28c840; }
+
+.pres-browser-url {
+  flex: 1;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pres-browser-lock {
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* --- Browser viewport --- */
+.pres-browser-viewport {
+  overflow: hidden;
+  height: 55vh;
+  position: relative;
+  will-change: transform;
+}
+
+.pres-browser-viewport-inner {
+  transition: transform 0.05s linear;
+}
+
+/* ============================================
+   10d. IMPLICATIONS SLIDE-IN PANEL
+   ============================================ */
+.implications-panel {
+  position: absolute;
+  top: 30vh;
+  right: 3%;
+  bottom: 0;
+  width: min(720px, 62%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 16px 16px 24px 0;
+  pointer-events: none;
+  transform: translateX(110%);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.implications-panel.visible {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.impl-active .demo-terminal,
+.impl-active .demo-text-panel {
+  filter: blur(2px);
+  opacity: 0.6;
+}
+
+/* --- Implications callout: speech bubble (green border) --- */
+.impl-callout {
+  position: absolute;
+  top: 20px;
+  right: calc(100% + 40px);
+  width: 260px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--green);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 24px rgba(52, 211, 153, 0.15);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease 0.5s;
+  z-index: 26;
+}
+
+.implications-panel.visible .impl-callout {
+  opacity: 1;
+}
+
+/* Wedge tail pointing right (border) */
+.impl-callout::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  right: -14px;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 14px solid var(--green);
+}
+
+/* Wedge tail inner fill (matches background) */
+.impl-callout::before {
+  content: '';
+  position: absolute;
+  top: 25px;
+  right: -11px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 12px solid var(--bg-card);
+  z-index: 1;
+}
+
+.impl-callout p {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0;
+}
+
+/* ============================================
+   11. SLIDE NUMBER INDICATOR
+   ============================================ */
+.slide-number {
+  position: fixed;
+  bottom: 48px;
+  right: 48px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.slide-num-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 120px;
+  font-weight: 200;
+  color: var(--accent);
+  opacity: 0.08;
+  line-height: 1;
+  display: block;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.slide-num-text.morphing {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+/* ============================================
+   12. RESPONSIVE
+   ============================================ */
+@media (max-width: 768px) {
+  body { font-size: 15px; }
+  .card-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .terminal-body { font-size: 11px; }
+
+  .slide-num-text {
+    font-size: 80px;
+  }
+
+  .slide-number {
+    bottom: 24px;
+    right: 24px;
+  }
+
+  /* Demo zone responsive */
+  .demo-split {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 0 16px;
+  }
+
+  .demo-terminal-body {
+    height: 45vh;
+    font-size: 11px;
+  }
+
+  .demo-text-panel {
+    padding: 0 0 20px;
+  }
+
+  .bc-pill {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+
+  .bc-pill.bc-pill--cyan {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .bc-group-container {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .bc-group-container.bc-group--cyan {
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  .bc-connector {
+    width: 20px;
+    margin-top: 0;
+  }
+
+  .bc-cycle-arrow {
+    font-size: 11px;
+    bottom: -9px;
+    padding: 0 4px;
+  }
+
+  .bc-group-tag {
+    font-size: 7px;
+    padding: 1px 4px;
+  }
+
+  .bc-step-name {
+    font-size: 8px;
+  }
+
+  .bc-pill-label {
+    gap: 4px;
+  }
+
+  .demo-text-num {
+    font-size: 36px;
+  }
+
+  .artifact-card {
+    width: min(480px, 85vw);
+    padding: 20px 24px;
+    max-height: 60vh;
+  }
+
+  .artifact-card h3 {
+    font-size: 16px;
+  }
+
+  .synth-callout { display: none; }
+
+  /* Synthesis panel → bottom sheet on mobile */
+  .synthesis-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 55vh;
+    padding: 8px 12px 0;
+    transform: translateY(105%);
+  }
+
+  .synthesis-panel.visible {
+    transform: translateY(0);
+  }
+
+  .synthesis-ide {
+    max-height: 100%;
+  }
+
+  .pres-callout { display: none; }
+
+  /* Presentation panel → bottom sheet on mobile */
+  .presentation-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 55vh;
+    padding: 8px 12px 0;
+    transform: translateY(105%);
+  }
+
+  .presentation-panel.visible {
+    transform: translateY(0);
+  }
+
+  .pres-browser {
+    max-height: 100%;
+  }
+
+  .impl-callout { display: none; }
+
+  /* Implications panel → bottom sheet on mobile */
+  .implications-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 55vh;
+    padding: 8px 12px 0;
+    transform: translateY(105%);
+  }
+
+  .implications-panel.visible {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-row { grid-template-columns: 1fr; }
+}
+
+/* Spacing utilities */
+.mt-s { margin-top: 16px; }
+.mt-m { margin-top: 32px; }
+.mt-l { margin-top: 48px; }
+.mt-xl { margin-top: 64px; }
+.mb-m { margin-bottom: 32px; }
+.mb-l { margin-bottom: 48px; }
+
+/* Progress timeline */
+.progress-timeline {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  z-index: 60;
+  opacity: 0;
+  animation: fadeUp 0.8s 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.progress-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.4;
+  cursor: pointer;
+  transition: opacity 0.3s, transform 0.3s, background 0.3s, box-shadow 0.3s;
+}
+
+.progress-dot:hover {
+  transform: scale(1.6);
+  opacity: 0.7;
+}
+
+.progress-dot.active {
+  background: var(--accent);
+  opacity: 1;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* Onboarding hint */
+.onboarding-hint {
+  position: fixed;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  animation: hintFadeIn 0.8s 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.onboarding-hint.hidden {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.4s;
+}
+
+.onboarding-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.onboarding-arrow {
+  font-size: 13px;
+  color: var(--text-muted);
+  animation: arrowBounce 1.5s 3.5s ease-in-out infinite;
+}
+
+.onboarding-hint.hidden .onboarding-arrow {
+  animation: none;
+}
+
+@keyframes hintFadeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes arrowBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+@media (max-width: 768px) {
+  .progress-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .progress-timeline {
+    bottom: 16px;
+    gap: 10px;
+  }
+  .onboarding-hint {
+    bottom: 44px;
+  }
+  .onboarding-text {
+    font-size: 10px;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Slide number indicator -->
+<div class="slide-number" id="slideNumber">
+  <span class="slide-num-text" id="slideNumText">01</span>
+</div>
+
+<!-- Progress timeline -->
+<div class="progress-timeline" id="progressTimeline">
+  <div class="progress-dot active" data-slide="0"></div>
+  <div class="progress-dot" data-slide="1"></div>
+  <div class="progress-dot" data-slide="2"></div>
+  <div class="progress-dot" data-slide="3"></div>
+  <div class="progress-dot" data-slide="4"></div>
+  <div class="progress-dot" data-slide="5"></div>
+</div>
+
+<!-- Onboarding hint -->
+<div class="onboarding-hint" id="onboardingHint">
+  <span class="onboarding-text">Click or scroll to navigate</span>
+  <span class="onboarding-arrow">&#8595;</span>
+</div>
+
+<!-- ================================================
+     SLIDES
+     ================================================ -->
+
+<!-- SLIDE 0: HERO -->
+<section id="hero" class="section active" data-section="0">
+  <div class="container">
+    <div class="hero-label">Keystone</div>
+    <h1 class="hero-title">Deep Research Engine</h1>
+    <p class="hero-sub">Protocol-driven research inside Claude Code. Adversarial by design. Every artifact regenerable.</p>
+    <div class="hero-line"></div>
+  </div>
+</section>
+
+<!-- SLIDE 1: THE PROBLEM -->
+<section id="the-problem" class="section" data-section="1">
+  <div class="container">
+    <div class="section-num reveal reveal-delay-1">01</div>
+    <h2 class="section-title reveal reveal-delay-1">The Problem</h2>
+    <p class="section-claim reveal reveal-delay-2">Research with AI produces volume. Volume without structure produces noise.</p>
+
+    <div class="properties reveal reveal-delay-3">
+      <div class="property">
+        <div class="property-marker"></div>
+        <div class="property-content">
+          <div class="property-label">Context evaporates</div>
+          <div class="property-desc">Every session starts from zero. Prior conversations exist as logs, not structured state.</div>
+        </div>
+      </div>
+      <div class="property">
+        <div class="property-marker"></div>
+        <div class="property-content">
+          <div class="property-label">Beliefs accumulate silently</div>
+          <div class="property-desc">You form conclusions but never write them as formal claims. When new findings contradict old beliefs, you don't notice.</div>
+        </div>
+      </div>
+      <div class="property">
+        <div class="property-marker"></div>
+        <div class="property-content">
+          <div class="property-label">No adversarial pressure</div>
+          <div class="property-desc">Conversations drift toward agreement. The AI confirms your reasoning because it has no mandate to challenge it.</div>
+        </div>
+      </div>
+      <div class="property">
+        <div class="property-marker"></div>
+        <div class="property-content">
+          <div class="property-label">Outputs are disposable</div>
+          <div class="property-desc">A conversation produces text. Not a thesis, not a presentation. Just text you manually restructure every time.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: THE ARCHITECTURE -->
+<section id="the-architecture" class="section" data-section="2">
+  <div class="container">
+    <div class="section-num reveal reveal-delay-1">02</div>
+    <h2 class="section-title reveal reveal-delay-1">The Architecture</h2>
+
+    <p class="body-text reveal reveal-delay-2">A keystone locks a stone arch together. This system works the same way. One keystone repository holds the protocol, templates, and cross-references. Each research domain is its own repo &mdash; identical structure, fully self-contained.</p>
+
+    <div class="card-grid reveal reveal-delay-3">
+      <div class="card">
+        <div class="card-name">Keystone</div>
+        <p>Master protocol, file templates, presentation system, adversarial engine spec, cross-domain references, and domain registry. Every session reads this first.</p>
+      </div>
+      <div class="card">
+        <div class="card-name">Domains</div>
+        <p>Individual research topics. Each has its own thesis, decisions, open questions, history, and session notes. Created from templates, independently valuable.</p>
+      </div>
+    </div>
+
+    <div class="file-tree reveal reveal-delay-4">
+<span class="dir">research-domain-trajectory/</span>
+├── <span class="dir">.claude/</span>
+│   └── settings.json      <span class="comment"># Permissions</span>
+├── CLAUDE.md              <span class="comment"># Domain charter and scope</span>
+├── THESIS.md              <span class="comment"># Active beliefs (the core)</span>
+├── DECISIONS.md           <span class="comment"># Active commitments</span>
+├── OPEN-QUESTIONS.md      <span class="comment"># Prioritized unresolved threads</span>
+├── HISTORY.md             <span class="comment"># Superseded points and overridden decisions</span>
+├── IMPLICATIONS.md        <span class="comment"># Actionable implications (via Synthesis)</span>
+├── <span class="dir">deep-dives/</span>            <span class="comment"># Research artifacts</span>
+├── <span class="dir">session-notes/</span>         <span class="comment"># Session handoff state</span>
+├── <span class="dir">adversarial/</span>           <span class="comment"># Adversarial workstreams</span>
+│   └── <span class="dir">workstreams/</span>
+└── <span class="dir">presentation/</span>          <span class="comment"># Generated presentation</span>
+    </div>
+
+  </div>
+</section>
+
+<!-- SLIDE 3: FROM QUESTIONS TO THESIS -->
+<section id="questions-to-thesis" class="section section--compact" data-section="3">
+  <div class="container">
+    <div class="section-num reveal reveal-delay-1">03</div>
+    <h2 class="section-title reveal reveal-delay-1">From Questions to Thesis</h2>
+    <p class="section-claim reveal reveal-delay-2">Research follows an iterative path &mdash; from open questions through a defended thesis to actionable implications.</p>
+
+    <div class="progression-diagram reveal reveal-delay-3">
+      <!-- Desktop: inverted triangle layout (compact) -->
+      <svg class="desktop-svg" viewBox="0 0 880 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Research progression: inverted triangle with Investigation, Thesis, and Synthesis stages">
+        <defs>
+          <!-- Arrowhead markers -->
+          <marker id="arrow-cyan" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#4df0ff"/>
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#a78bfa"/>
+          </marker>
+          <marker id="arrow-accent" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/>
+          </marker>
+          <marker id="arrow-dim" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#7a7a95"/>
+          </marker>
+          <!-- Glow filters -->
+          <filter id="glow-cyan" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-purple" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-accent" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- ======== INVESTIGATION (top-left) ======== -->
+        <text x="210" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="18" font-weight="500" letter-spacing="0.12em" fill="#4df0ff" filter="url(#glow-cyan)">INVESTIGATION</text>
+        <rect x="70" y="46" width="280" height="200" rx="60" ry="60" fill="rgba(77, 240, 255, 0.06)" stroke="#4df0ff" stroke-width="1.5"/>
+
+        <!-- Circle 1: Open Questions -->
+        <circle cx="210" cy="102" r="48" fill="#10101f" stroke="#4df0ff" stroke-width="1.5"/>
+        <text x="210" y="97" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Open</text>
+        <text x="210" y="115" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Questions</text>
+
+        <!-- Circle 2: Adversarial Investigation -->
+        <circle cx="210" cy="196" r="48" fill="#10101f" stroke="#4df0ff" stroke-width="1.5"/>
+        <text x="210" y="191" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Adversarial</text>
+        <text x="210" y="209" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Investigation</text>
+
+        <!-- Cycle arrow down (right side) -->
+        <path d="M258,118 C280,135 280,182 258,198" stroke="#4df0ff" stroke-width="2" fill="none" marker-end="url(#arrow-cyan)"/>
+        <!-- Cycle arrow up (left side) -->
+        <path d="M162,180 C140,163 140,118 162,102" stroke="#4df0ff" stroke-width="2" fill="none" marker-end="url(#arrow-cyan)"/>
+
+        <!-- ======== THESIS (top-right) ======== -->
+        <text x="670" y="34" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="18" font-weight="500" letter-spacing="0.12em" fill="#a78bfa" filter="url(#glow-purple)">THESIS</text>
+        <rect x="530" y="46" width="280" height="200" rx="60" ry="60" fill="rgba(167, 139, 250, 0.06)" stroke="#a78bfa" stroke-width="1.5"/>
+
+        <!-- Circle 1: Thesis Points -->
+        <circle cx="670" cy="102" r="48" fill="#10101f" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="670" y="97" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Thesis</text>
+        <text x="670" y="115" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Points</text>
+
+        <!-- Circle 2: Adversarial Review -->
+        <circle cx="670" cy="196" r="48" fill="#10101f" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="670" y="191" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Adversarial</text>
+        <text x="670" y="209" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Review</text>
+
+        <!-- Cycle arrow down (right side) -->
+        <path d="M718,118 C740,135 740,182 718,198" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arrow-purple)"/>
+        <!-- Cycle arrow up (left side) -->
+        <path d="M622,180 C600,163 600,118 622,102" stroke="#a78bfa" stroke-width="2" fill="none" marker-end="url(#arrow-purple)"/>
+
+        <!-- ======== SYNTHESIS (bottom-center) ======== -->
+        <text x="440" y="296" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="18" font-weight="500" letter-spacing="0.12em" fill="#f59e0b" filter="url(#glow-accent)">SYNTHESIS</text>
+        <rect x="300" y="306" width="280" height="170" rx="60" ry="60" fill="rgba(245, 158, 11, 0.06)" stroke="#f59e0b" stroke-width="1.5"/>
+
+        <!-- Single circle: Implications -->
+        <circle cx="440" cy="390" r="56" fill="#10101f" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="440" y="394" text-anchor="middle" font-family="'Inter', sans-serif" font-size="15" font-weight="500" fill="#e2e2ef">Implications</text>
+
+        <!-- ======== TRIANGLE ARROWS ======== -->
+        <!-- Investigation → Thesis (horizontal) -->
+        <line x1="352" y1="150" x2="528" y2="150" stroke="#7a7a95" stroke-width="2" marker-end="url(#arrow-dim)"/>
+
+        <!-- Thesis → Synthesis (diagonal) -->
+        <path d="M620,248 Q580,278 522,306" stroke="#7a7a95" stroke-width="2" fill="none" marker-end="url(#arrow-dim)"/>
+
+        <!-- Synthesis → Investigation (return, de-emphasized) -->
+        <path d="M358,306 Q300,278 260,248" stroke="#7a7a95" stroke-width="1.5" fill="none" opacity="0.6" marker-end="url(#arrow-dim)"/>
+      </svg>
+
+      <!-- Mobile: vertical stack layout (compact) -->
+      <svg class="mobile-svg" viewBox="0 0 320 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Research progression: Investigation, Thesis, and Synthesis stages in vertical layout">
+        <defs>
+          <marker id="m-arrow-cyan" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#4df0ff"/>
+          </marker>
+          <marker id="m-arrow-purple" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#a78bfa"/>
+          </marker>
+          <marker id="m-arrow-accent" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/>
+          </marker>
+          <marker id="m-arrow-dim" viewBox="0 0 8 6" refX="7" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#7a7a95"/>
+          </marker>
+          <filter id="m-glow-cyan" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="m-glow-purple" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="m-glow-accent" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- ======== INVESTIGATION (top) ======== -->
+        <text x="160" y="20" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="500" letter-spacing="0.12em" fill="#4df0ff" filter="url(#m-glow-cyan)">INVESTIGATION</text>
+        <rect x="30" y="30" width="260" height="170" rx="50" ry="50" fill="rgba(77, 240, 255, 0.06)" stroke="#4df0ff" stroke-width="1.5"/>
+
+        <circle cx="160" cy="80" r="38" fill="#10101f" stroke="#4df0ff" stroke-width="1.5"/>
+        <text x="160" y="75" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Open</text>
+        <text x="160" y="91" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Questions</text>
+
+        <circle cx="160" cy="160" r="38" fill="#10101f" stroke="#4df0ff" stroke-width="1.5"/>
+        <text x="160" y="155" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Adversarial</text>
+        <text x="160" y="171" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Investigation</text>
+
+        <!-- Cycle arrows -->
+        <path d="M198,96 C218,109 218,147 198,160" stroke="#4df0ff" stroke-width="1.5" fill="none" marker-end="url(#m-arrow-cyan)"/>
+        <path d="M122,144 C102,131 102,93 122,80" stroke="#4df0ff" stroke-width="1.5" fill="none" marker-end="url(#m-arrow-cyan)"/>
+
+        <!-- Arrow: Investigation → Thesis -->
+        <line x1="160" y1="202" x2="160" y2="224" stroke="#7a7a95" stroke-width="2" marker-end="url(#m-arrow-dim)"/>
+
+        <!-- ======== THESIS (middle) ======== -->
+        <text x="160" y="240" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="500" letter-spacing="0.12em" fill="#a78bfa" filter="url(#m-glow-purple)">THESIS</text>
+        <rect x="30" y="250" width="260" height="170" rx="50" ry="50" fill="rgba(167, 139, 250, 0.06)" stroke="#a78bfa" stroke-width="1.5"/>
+
+        <circle cx="160" cy="300" r="38" fill="#10101f" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="160" y="295" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Thesis</text>
+        <text x="160" y="311" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Points</text>
+
+        <circle cx="160" cy="380" r="38" fill="#10101f" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="160" y="375" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Adversarial</text>
+        <text x="160" y="391" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Review</text>
+
+        <!-- Cycle arrows -->
+        <path d="M198,316 C218,329 218,367 198,380" stroke="#a78bfa" stroke-width="1.5" fill="none" marker-end="url(#m-arrow-purple)"/>
+        <path d="M122,364 C102,351 102,313 122,300" stroke="#a78bfa" stroke-width="1.5" fill="none" marker-end="url(#m-arrow-purple)"/>
+
+        <!-- Arrow: Thesis → Synthesis -->
+        <line x1="160" y1="422" x2="160" y2="444" stroke="#7a7a95" stroke-width="2" marker-end="url(#m-arrow-dim)"/>
+
+        <!-- ======== SYNTHESIS (bottom) ======== -->
+        <text x="160" y="460" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="15" font-weight="500" letter-spacing="0.12em" fill="#f59e0b" filter="url(#m-glow-accent)">SYNTHESIS</text>
+        <rect x="30" y="470" width="260" height="126" rx="50" ry="50" fill="rgba(245, 158, 11, 0.06)" stroke="#f59e0b" stroke-width="1.5"/>
+
+        <circle cx="160" cy="533" r="48" fill="#10101f" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="160" y="537" text-anchor="middle" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#e2e2ef">Implications</text>
+      </svg>
+    </div>
+
+    <p class="body-text reveal reveal-delay-4">The Adversarial Engine debates and validates your questions. Findings crystallize into thesis points, then condense into actionable implications.</p>
+  </div>
+</section>
+
+<!-- SLIDE 4: DEMO (super-slide) -->
+<div class="demo-slide" id="demoSlide" data-section="4">
+
+    <!-- Breadcrumb bar (grouped tracks) -->
+    <div class="demo-breadcrumb" id="demoBreadcrumb">
+      <!-- Setup group -->
+      <div class="bc-group">
+        <div class="bc-group-container bc-group--amber group-active">
+          <span class="bc-group-tag amber">Setup</span>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--amber active-amber" data-step="0">1</div>
+            <span class="bc-step-name name-active-amber" data-step="0">Scaffold</span>
+          </div>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--amber" data-step="1">2</div>
+            <span class="bc-step-name" data-step="1">Orient</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bc-connector" data-line="1"><div class="bc-connector-fill"></div></div>
+
+      <!-- Investigation group -->
+      <div class="bc-group">
+        <div class="bc-group-container bc-group--cyan">
+          <span class="bc-group-tag cyan">Investigation</span>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--cyan" data-step="2">3</div>
+            <span class="bc-step-name" data-step="2">Question</span>
+          </div>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--cyan" data-step="3">4</div>
+            <span class="bc-step-name" data-step="3">Investigate</span>
+          </div>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--cyan" data-step="4">5</div>
+            <span class="bc-step-name" data-step="4">Results</span>
+          </div>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--cyan" data-step="5">6</div>
+            <span class="bc-step-name" data-step="5">Distill</span>
+          </div>
+          <span class="bc-cycle-arrow">&#8635;</span>
+        </div>
+      </div>
+
+      <div class="bc-connector" data-line="5"><div class="bc-connector-fill"></div></div>
+
+      <!-- Synthesis group -->
+      <div class="bc-group">
+        <div class="bc-group-container bc-group--purple">
+          <span class="bc-group-tag purple">Synthesis</span>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--purple" data-step="6">7</div>
+            <span class="bc-step-name" data-step="6">Present</span>
+          </div>
+          <div class="bc-pill-label">
+            <div class="bc-pill bc-pill--purple" data-step="7">8</div>
+            <span class="bc-step-name" data-step="7">Implications</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Artifact overlay -->
+    <div class="artifact-overlay" id="artifactOverlay">
+      <div class="artifact-card" id="artifactCard"></div>
+    </div>
+
+    <!-- Synthesis slide-in panel -->
+    <div class="synthesis-panel" id="synthesisPanel">
+      <div class="synth-callout">
+        <p>The full details of the analysis are in synthesis.md &mdash; open it and read through before the debate.</p>
+      </div>
+      <div class="synthesis-ide">
+        <div class="synthesis-titlebar">
+          <div class="synthesis-dots">
+            <span class="synthesis-dot red"></span>
+            <span class="synthesis-dot yellow"></span>
+            <span class="synthesis-dot green"></span>
+          </div>
+          <div class="synthesis-filename">
+            <span class="synthesis-file-icon">&#128196;</span>
+            synthesis.md
+          </div>
+        </div>
+        <div class="synthesis-body" id="synthesisPanelBody"></div>
+      </div>
+    </div>
+
+    <!-- Presentation browser panel -->
+    <div class="presentation-panel" id="presentationPanel">
+      <div class="pres-callout">
+        <p>A full scrollable presentation &mdash; one HTML file, open it and present.</p>
+      </div>
+      <div class="pres-browser">
+        <div class="pres-browser-bar">
+          <div class="pres-browser-dots">
+            <span class="pres-browser-dot red"></span>
+            <span class="pres-browser-dot yellow"></span>
+            <span class="pres-browser-dot green"></span>
+          </div>
+          <div class="pres-browser-url">
+            <span class="pres-browser-lock">&#128274;</span>
+            file:///research-domain-trajectory/presentation/index.html
+          </div>
+        </div>
+        <div class="pres-browser-viewport" id="presBrowserViewport">
+          <!-- Mini presentation content injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Implications slide-in panel -->
+    <div class="implications-panel" id="implicationsPanel">
+      <div class="impl-callout">
+        <p>Four actionable implications &mdash; each traced to thesis points, confidence-tagged, and stress-tested.</p>
+      </div>
+      <div class="synthesis-ide">
+        <div class="synthesis-titlebar">
+          <div class="synthesis-dots">
+            <span class="synthesis-dot red"></span>
+            <span class="synthesis-dot yellow"></span>
+            <span class="synthesis-dot green"></span>
+          </div>
+          <div class="synthesis-filename">
+            <span class="synthesis-file-icon">&#128196;</span>
+            IMPLICATIONS.md
+          </div>
+        </div>
+        <div class="synthesis-body" id="implicationsPanelBody"></div>
+      </div>
+    </div>
+
+    <!-- Split layout -->
+    <div class="demo-split">
+      <!-- Terminal (left) -->
+      <div class="demo-terminal" id="demoTerminal">
+        <div class="terminal-bar">
+          <div class="terminal-dot red"></div>
+          <div class="terminal-dot yellow"></div>
+          <div class="terminal-dot green"></div>
+          <div class="terminal-title" id="demoTerminalTitle">terminal &mdash; ~/research</div>
+        </div>
+        <div class="demo-terminal-body" id="demoTerminalBody">
+          <div class="demo-terminal-content" id="demoTerminalContent"></div>
+        </div>
+      </div>
+
+      <!-- Text panel (right) -->
+      <div class="demo-text-panel">
+        <div class="demo-text-panel-content" id="demoTextContent"></div>
+      </div>
+
+    </div>
+</div>
+
+<!-- SLIDE 5: CLOSE -->
+<section id="end" class="section" data-section="5">
+  <div class="container" style="text-align: center;">
+    <div class="hero-line reveal" style="animation: none; opacity: 1;"></div>
+
+    <div class="pullquote reveal reveal-delay-1" style="border: none; text-align: center; max-width: 640px; margin: 40px auto;">
+      The protocol is the product. Every artifact &mdash; this showcase included &mdash; is generated from protocol files and regenerated when those files change. No manual production. No drift.
+    </div>
+
+    <div class="stats-row reveal reveal-delay-3" style="max-width: 700px; margin: 48px auto;">
+      <div class="stat-block">
+        <div class="stat-value">6</div>
+        <div class="stat-label">Protocol Files</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-value">3</div>
+        <div class="stat-label">Research Layers</div>
+      </div>
+      <div class="stat-block">
+        <div class="stat-value">1</div>
+        <div class="stat-label">HTML File</div>
+      </div>
+    </div>
+
+    <div class="reveal reveal-delay-4" style="margin-top: 60px;">
+      <div class="label" style="margin-bottom: 12px;">Keystone Research Protocol</div>
+      <div class="dim" style="font-size: 14px;">Generated 2026-02-27 &middot; Phase 2 &middot; Regenerable</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================
+     SCRIPTS
+     ================================================ -->
+<script>
+(function() {
+  'use strict';
+
+  // ============================
+  // DEMO STEP DATA
+  // ============================
+  const DEMO_STEPS = [
+    {
+      label: 'Create a Domain',
+      terminalTitle: 'terminal &mdash; ~/research',
+      phases: [
+        {
+          prompt: '~/research $ ',
+          command: 'cd research-keystone',
+          response: `<span class="prompt">~/research/research-keystone $ </span><span class="cmd">claude</span>
+
+<span class="lo"> ╭─────────────────────────────────────────╮</span>
+<span class="lo"> │</span>  <span class="em">Claude Code</span>       research-keystone/   <span class="lo">│</span>
+<span class="lo"> ╰─────────────────────────────────────────╯</span>`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'Create a new domain for AI trajectory research',
+          response: `I'll set up a new research domain. Let me ask the Domain Brief questions.
+
+<span class="em">What triggered this domain?</span>
+<span class="prompt">&gt; </span><span class="cmd">AI is reshaping the foundations of business. How deep does the restructuring go?</span>
+
+<span class="em">What's the scope boundary?</span>
+<span class="prompt">&gt; </span><span class="cmd">Full economic reshaping &mdash; business formation, labor markets, consumption, capital allocation.</span>
+<span class="cmd">  Out of scope: pure cultural shifts, geopolitics.</span>
+
+<span class="em">What's the intended outcome?</span>
+<span class="prompt">&gt; </span><span class="cmd">A coherent world model of the post-AI business landscape that other domains can build on.</span>
+
+Setting up research-domain-trajectory with prefix TRJ...
+
+<span class="ok">&#10003;</span> Created research-domain-trajectory/
+  ├── CLAUDE.md              <span class="lo">(domain charter)</span>
+  ├── THESIS.md              <span class="lo">(0 points)</span>
+  ├── OPEN-QUESTIONS.md      <span class="lo">(4 seed questions)</span>
+  ├── DECISIONS.md           <span class="lo">(empty)</span>
+  ├── HISTORY.md             <span class="lo">(empty)</span>
+  ├── deep-dives/
+  ├── session-notes/
+  └── adversarial/workstreams/
+
+<span class="ok">&#10003;</span> Registered TRJ in DOMAIN-REGISTRY.md
+<span class="ok">&#10003;</span> Committed: [research-domain-trajectory] Initialize domain: AI-driven economic reshaping`
+        },
+        {
+          prompt: '&gt; ',
+          command: '/exit',
+          response: `\n<span class="lo">Goodbye!</span>`
+        }
+      ],
+      textNum: '01',
+      textTitle: 'Create a Domain',
+      textDesc: 'Three questions. One command. A fully scaffolded research environment.',
+      callouts: [
+        '<strong>Domain Brief Q&A</strong> &mdash; trigger, scope boundary, and intended outcome establish the research charter',
+        '<strong>File scaffold</strong> &mdash; identical directory structure created from templates, ensuring protocol compatibility from day one',
+        '<strong>Seed questions</strong> &mdash; initial open questions derived from the brief itself, not generic prompts'
+      ]
+    },
+    {
+      label: 'Start a Session',
+      terminalTitle: 'terminal &mdash; ~/research',
+      phases: [
+        {
+          prompt: '~/research $ ',
+          command: 'cd research-domain-trajectory',
+          response: `<span class="prompt">~/research/research-domain-trajectory $ </span><span class="cmd">claude</span>
+
+<span class="lo"> ╭──────────────────────────────────────────────────╮</span>
+<span class="lo"> │</span>  <span class="em">Claude Code</span>       research-domain-trajectory/   <span class="lo">│</span>
+<span class="lo"> ╰──────────────────────────────────────────────────╯</span>`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'start session',
+          response: `Reading domain state...
+
+<span class="sep">───────────────────── </span><span class="em">Session Dashboard</span><span class="sep"> ─────────────────────</span>
+
+<span class="em">Carry Forward</span>
+Session 6 completed adversarial review of Q-TRJ-16 (AGI tipping point) and Q-TRJ-14
+(Compact composition). Recommended: Investigate Q-TRJ-13 (judgment development in
+compressed timeline) as most time-sensitive question.
+
+<span class="em">Open Questions</span>
+
+  <span class="hi">Critical</span>
+
+  <span class="lo">ID        Title                                Description</span>
+  <span class="lo">────────  ───────────────────────────────────  ─────────────────────────────────────</span>
+  Q-TRJ-1   Fortune 500 displacement             Does AI structurally kill Fortune 500, or does incumbency compound?
+  Q-TRJ-5   AI-native company structure           What does the AI-native company look like concretely?
+  Q-TRJ-13  Judgment development timeline         How do people develop judgment fast enough for the 3-7yr window?
+
+  <span class="hi">High</span>
+
+  <span class="lo">ID        Title                                Description</span>
+  <span class="lo">────────  ───────────────────────────────────  ─────────────────────────────────────</span>
+  Q-TRJ-7   Compact governance framework         What governance does a Compact need for high-consequence decisions?
+  Q-TRJ-9   Platform monopolies                   Does the Compact economy create new monopolies or decentralize power?
+  Q-TRJ-12  Agent supply chain                    Where do agents come from &mdash; build, buy, or subscribe?
+
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+
+Suggest running /compact to reduce context before we begin.
+
+What would you like to focus on?`
+        }
+      ],
+      textNum: '02',
+      textTitle: 'Start a Session',
+      textDesc: 'Every session begins with full state recovery. The dashboard orients, the human directs.',
+      callouts: [
+        '<strong>Four files read</strong> &mdash; THESIS.md, OPEN-QUESTIONS.md, DECISIONS.md, and the most recent session note',
+        '<strong>Carry-forward</strong> &mdash; last session\'s unresolved work and recommended next focus, not a full recap of the conversation',
+        '<strong>Structured state</strong> &mdash; context survives via protocol files, not transcript logs'
+      ]
+    },
+    {
+      label: 'Inspect a Question',
+      terminalTitle: 'claude &mdash; research-domain-trajectory',
+      command: 'show me Q-TRJ-12',
+      response: `<span class="sep">───────────────────── </span><span class="em">Q-TRJ-12</span><span class="sep"> ─────────────────────</span>
+
+<span class="em">Agent supply chain</span>
+Where do agents come from &mdash; build, buy, or subscribe?
+
+<span class="lo">Priority:</span>  <span class="hi">High</span>
+<span class="lo">Status:</span>   Open
+<span class="lo">Spawned:</span>  From Q-TRJ-5 investigation (AI-native company structure)
+
+<span class="lo">Context</span>
+The Compact model assumes AI agents handle execution. But the supply side is
+unexamined. If agents are commodities, the moat is judgment and orchestration.
+If agents are scarce or specialized, the moat shifts to agent access and
+curation. The answer reshapes where Compacts invest their limited capital.
+
+<span class="lo">Research angle</span>
+Map the emerging agent ecosystem: foundation model providers, vertical agent
+vendors, open-source frameworks, internal builds. Identify which layer captures
+value and whether lock-in dynamics favor build, buy, or subscribe.`,
+      textNum: '03',
+      textTitle: 'Inspect a Question',
+      textDesc: 'Each question has context, priority, and a clear research angle. Pick one and go.',
+      callouts: [
+        '<strong>Structured backlog</strong> &mdash; every question has a defined shape, not freeform notes',
+        '<strong>Priority-driven</strong> &mdash; critical questions surface first, high and medium follow',
+        '<strong>Research angle</strong> &mdash; the question itself suggests what investigation is needed'
+      ]
+    },
+    {
+      label: 'Adversarial Engine',
+      terminalTitle: 'claude &mdash; adversarial engine',
+      phases: [
+        {
+          prompt: '&gt; ',
+          command: "let's investigate this adversarially",
+          response: `I'll run Q-TRJ-12 through the adversarial engine &mdash; go ahead?
+<span class="prompt">&gt; </span><span class="cmd">yes</span>
+
+Creating workstream 004 for Q-TRJ-12: "Where do agents come from &mdash; build, buy, or subscribe?"
+
+<span class="hi">&#9654;</span> Pass 1 &middot; <span class="em">Researcher</span>
+  Searching: agent marketplaces, foundation model APIs, vertical agent vendors...
+  14 sources identified, 3 case studies
+  <span class="pu">[EMPIRICAL]</span> OpenAI/Anthropic APIs used as commodity substrate by 80%+ of agent builders
+  <span class="pu">[PATTERN]</span>   Vertical agents (legal, finance, code) charging 10-50x raw API cost
+<span class="ok">&#10003;</span> Researcher complete
+
+<span class="hi">&#9654;</span> Pass 1 &middot; <span class="em">Analyst</span>
+  Three supply models identified: commodity API, vertical SaaS agent, internal build
+  Argument For commodity: <span class="pu">[HIGH]</span> Foundation models commoditizing fast
+  Argument For vertical: <span class="pu">[MEDIUM]</span> Domain expertise creates switching costs
+<span class="ok">&#10003;</span> Analyst complete
+
+<span class="hi">&#9654;</span> Pass 1 &middot; <span class="em">Reviewer</span>
+  Missing: cost analysis of build vs. buy at Compact scale (2-5 humans)
+  Gap: no data on agent reliability across supply models
+<span class="ok">&#10003;</span> Reviewer complete
+
+<span class="hi">&#9654;</span> Pass 1 &middot; <span class="em">Counter-Thinker</span>
+  Counter: open-source agent frameworks (CrewAI, AutoGen) may collapse the vertical
+  agent premium entirely &mdash; subscribe model could dominate
+<span class="ok">&#10003;</span> Counter-Thinker complete
+
+<span class="hi">&#9654;</span> Pass 1 &middot; <span class="em">Arbiter</span>
+  Decision: <span class="warm">REFINE</span>
+  Refinement questions:
+    1. At Compact scale, does build cost fall below subscribe cost?
+    2. Do open-source frameworks close the vertical agent quality gap?`
+        },
+        {
+          prompt: '&gt; ',
+          command: '',
+          response: ''
+        },
+        {
+          prompt: '&gt; ',
+          command: 'the cost comparison is key — run pass 2',
+          response: `<span class="hi">&#9654;</span> Pass 2 &middot; <span class="em">Researcher</span>
+  Focused search: open-source agent benchmarks, Compact-scale build costs...
+  <span class="pu">[EMPIRICAL]</span> CrewAI/AutoGen agents reach ~70% of vertical agent quality on standard tasks
+  <span class="pu">[EMPIRICAL]</span> Internal build cost at Compact scale: $2-5K/mo vs. $8-15K/mo for vertical SaaS
+<span class="ok">&#10003;</span> Researcher complete
+
+<span class="hi">&#9654;</span> Pass 2 &middot; <span class="em">Analyst</span>
+  Revised model: hybrid supply chain emerges. Commodity layer (APIs) + thin orchestration (open-source) + selective vertical agents for high-stakes domains only.
+<span class="ok">&#10003;</span> Analyst complete
+
+<span class="hi">&#9654;</span> Pass 2 &middot; <span class="em">Arbiter</span>
+  Decision: <span class="ok">CONCLUDE</span>
+  Confidence: <span class="hi">MEDIUM-HIGH</span>
+
+<span class="hi">&#9654;</span> <span class="em">Synthesizer</span>
+  Hypothesis: The agent supply chain stratifies into three tiers &mdash; commodity API substrate, open-source orchestration, and premium vertical agents for regulated/high-stakes domains. Compacts default to build-on-commodity; only subscribe to verticals when domain risk justifies the premium.
+<span class="ok">&#10003;</span> Synthesis complete &mdash; ready for discussion`
+        },
+        {
+          prompt: '&gt; ',
+          command: "the open-source layer closing to 70% feels generous — most benchmarks test simple tasks",
+          response: `Fair challenge. The 70% figure comes from standard task benchmarks &mdash; structured data extraction, summarization, basic code generation. On complex multi-step reasoning or domain-specific judgment (legal clause analysis, financial modeling), open-source agents drop to 40-50% of vertical quality.
+
+That actually <span class="em">strengthens</span> the stratification hypothesis. It means the gap between commodity and vertical is <span class="em">task-dependent</span>, not uniform. Compacts would use open-source for routine execution and pay the vertical premium only for high-judgment tasks.
+
+The real question is whether that gap narrows fast enough to eliminate verticals entirely, or whether domain-specific training data creates a durable moat.
+<span class="prompt">&gt; </span><span class="cmd">good — I think we're in a good place to write this up</span>
+
+Agreed. The stratification model is robust and the task-dependency nuance makes it falsifiable.`
+        }
+      ],
+      textNum: '04',
+      textTitle: 'Adversarial Engine',
+      textDesc: 'Six agents debate in isolation. Two passes. Then you weigh in.',
+      callouts: [
+        '<strong>Pass 1 &rarr; verdict</strong> &mdash; agents run, Arbiter decides REFINE or CONCLUDE',
+        '<strong>Pass 2 &rarr; synthesis</strong> &mdash; refinement questions drive focused re-investigation',
+        '<strong>Your call</strong> &mdash; you debate the findings before anything becomes a thesis point'
+      ]
+    },
+    {
+      label: 'Distill Results',
+      terminalTitle: 'claude &mdash; research-domain-trajectory',
+      phases: [
+        {
+          prompt: '&gt; ',
+          command: 'write up the results',
+          response: `Drafting thesis point from investigation findings...
+
+<span class="ok">&#10003;</span> <span class="em">T-TRJ-15: Agent supply chain stratifies into three tiers</span>
+  Status: draft
+  Dependencies: T-TRJ-2, Q-TRJ-12
+  Claim: AI agent supply chain splits into three layers. Commodity API
+         substrate handles raw inference. Open-source orchestration covers
+         routine tasks. Premium vertical agents survive only where regulation
+         attaches to the task itself.
+
+<span class="ok">&#10003;</span> Added T-TRJ-15 to THESIS.md
+
+<span class="em">Dependency cascade:</span>
+  <span class="ok">&#10003;</span> Q-TRJ-12 moved to Resolved (resolution: T-TRJ-15)
+  <span class="hi">!</span> T-TRJ-2 flagged for re-evaluation (depends on agent supply assumptions)
+  <span class="hi">!</span> T-TRJ-14 flagged for re-evaluation (Compact composition references agent sourcing)`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'any new questions from this?',
+          response: `Two threads opened up during the investigation:
+
+<span class="em">Q-TRJ-17: Does open-source quality converge fast enough to kill the mid-tier?</span>
+  Priority: high
+  Context: CrewAI/AutoGen close the gap by ~15% every 6 months on routine tasks.
+           If that rate holds, the "orchestration tier" collapses into commodity
+           within 18 months. If it stalls, the three-tier model is stable.
+
+<span class="em">Q-TRJ-18: Does regulation attach to the task or the entity?</span>
+  Priority: critical
+  Context: Finance lets agents route around compliance (entity-regulated).
+           Healthcare and legal don't &mdash; the task itself triggers requirements.
+           This distinction determines where vertical premiums survive.
+
+<span class="ok">&#10003;</span> Added Q-TRJ-17, Q-TRJ-18 to OPEN-QUESTIONS.md
+<span class="ok">&#10003;</span> Committed: [research-domain-trajectory] Add T-TRJ-15, resolve Q-TRJ-12, open Q-TRJ-17/18`
+        }
+      ],
+      textNum: '05',
+      textTitle: 'Distill Results',
+      textDesc: 'Investigation crystallizes into artifacts. New thesis points, closed questions, cascading effects, and new threads &mdash; all tracked automatically.',
+      callouts: [
+        '<strong>New thesis point</strong> &mdash; one claim, direct assertion, added to THESIS.md as draft',
+        '<strong>Dependency cascade</strong> &mdash; resolving a question ripples through related items automatically',
+        '<strong>New questions spawn</strong> &mdash; investigation uncovers threads that feed the next cycle'
+      ]
+    },
+    {
+      label: 'Distill Thesis',
+      terminalTitle: 'claude &mdash; research-domain-trajectory',
+      command: "yes, let's generate the thesis",
+      response: `Reviewing synthesis for workstream 004 (Q-TRJ-12)...
+
+Evidence supports a thesis point. Writing T-TRJ-15:
+
+<span class="em">T-TRJ-15 &mdash; The agent supply chain stratifies into three tiers</span>
+
+  <span class="lo">Claim:</span>  Compacts source agents from a three-tier supply chain: commodity
+          API substrate, open-source orchestration for routine tasks, and premium
+          vertical agents for regulated or high-stakes domains.
+
+  <span class="lo">Evidence:</span>
+    &bull; 80%+ of agent builders use foundation model APIs as commodity substrate
+    &bull; Open-source frameworks reach ~70% of vertical quality on standard tasks
+    &bull; Vertical agents charge 10-50x raw API cost with domain-specific reliability
+
+  <span class="lo">Falsifiable:</span> If vertical agent revenue outpaces commodity API revenue through 2028
+
+<span class="ok">&#10003;</span> Added T-TRJ-15 to THESIS.md
+
+<span class="em">Dependency cascade:</span>
+  <span class="ok">&#10003;</span> Q-TRJ-12 moved to Resolved (resolution: T-TRJ-15)
+  <span class="hi">!</span> T-TRJ-2 flagged for re-evaluation (depends on agent supply assumptions)
+  <span class="hi">!</span> T-TRJ-14 flagged for re-evaluation (Compact composition references agent sourcing)
+
+<span class="ok">&#10003;</span> Committed: [research-domain-trajectory] Add T-TRJ-15, resolve Q-TRJ-12`,
+      textNum: '06',
+      textTitle: 'Distill Thesis',
+      textDesc: 'Investigation crystallizes into a thesis point. Dependencies cascade &mdash; questions close, related points get flagged.',
+      callouts: [
+        '<strong>One claim per point</strong> &mdash; direct assertion, no hedging',
+        '<strong>Dependency cascade</strong> &mdash; resolving a question ripples through related items',
+        '<strong>Committed</strong> &mdash; every change is versioned, never lost'
+      ]
+    },
+    {
+      label: 'Build a Presentation',
+      terminalTitle: 'claude &mdash; research-domain-trajectory',
+      phases: [
+        {
+          prompt: '&gt; ',
+          command: 'build a presentation',
+          response: `Reading domain state: 15 thesis points, 22 open questions...
+
+<span class="em">How deep should the presentation go?</span>
+
+  <span class="lo">1.</span> Executive     <span class="lo">(5-7 sections, key claims only)</span>
+  <span class="lo">2.</span> Standard      <span class="lo">(8-12 sections, claims + evidence)</span>
+  <span class="lo">3.</span> Deep          <span class="lo">(12-20+ sections, full argument chain)</span>`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'standard',
+          response: `<span class="em">Who is the audience?</span>
+
+  <span class="lo">1.</span> General       <span class="lo">(no assumed context)</span>
+  <span class="lo">2.</span> Investor      <span class="lo">(market sizing, risk framing)</span>
+  <span class="lo">3.</span> Builder       <span class="lo">(actionable, implementation-focused)</span>
+  <span class="lo">4.</span> Domain expert <span class="lo">(assumes familiarity, focuses on novel claims)</span>`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'builder',
+          response: `<span class="em">Narrative pattern: Progressive build</span>
+Each section builds on the previous &mdash; AI capability &#8594; company structure &#8594; agent supply chain &#8594; economic reshaping.
+
+<span class="em">Story Outline (10 sections):</span>
+
+  <span class="lo">01</span>  The Catalyst         <span class="pu">T-TRJ-1</span>       <span class="lo">framing</span>
+  <span class="lo">02</span>  The Compact          <span class="pu">T-TRJ-2,3</span>     <span class="lo">framework</span>
+  <span class="lo">03</span>  Agent Supply Chain   <span class="pu">T-TRJ-15</span>      <span class="lo">evidence</span>
+  <span class="lo">04</span>  Defensibility        <span class="pu">T-TRJ-4</span>       <span class="lo">framework</span>
+  <span class="lo">05</span>  Industry Impact      <span class="pu">T-TRJ-6</span>       <span class="lo">evidence</span>
+  <span class="lo">06</span>  The Jevons Paradox   <span class="pu">T-TRJ-7,8</span>     <span class="lo">tension</span>
+  <span class="lo">07</span>  Labor Displacement   <span class="pu">T-TRJ-9</span>       <span class="lo">tension</span>
+  <span class="lo">08</span>  Incumbent Arc        <span class="pu">T-TRJ-10,11</span>   <span class="lo">evidence</span>
+  <span class="lo">09</span>  Fortune 500          <span class="pu">T-TRJ-12</span>      <span class="lo">resolution</span>
+  <span class="lo">10</span>  Open Questions       <span class="pu">Q-TRJ-*</span>       <span class="lo">open-question</span>
+
+Does this outline work, or would you like to adjust?`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'looks good, generate it',
+          response: `Generating presentation (Standard &middot; Builder)...
+
+<span class="ok">&#10003;</span> Created research-domain-trajectory/presentation/index.html
+  Sections: 10 + hero + close
+  Components: 8 card grids, 3 pull quotes, 2 layers stacks, 1 matrix, 1 data table
+  Audience: Builder &mdash; actionable framing throughout
+  Presentation mode: P key to toggle, arrow keys to navigate
+
+Presentation preview above.`
+        },
+        {
+          prompt: '&gt; ',
+          command: '',
+          response: ''
+        }
+      ],
+      textNum: '07',
+      textTitle: 'Build a Presentation',
+      textDesc: 'Two choices: how deep and for whom. The system does the rest.',
+      callouts: [
+        '<strong>Calibrated output</strong> &mdash; depth and audience shape the narrative, not just the content',
+        '<strong>Story arc</strong> &mdash; sections follow a narrative pattern, not a 1:1 thesis mapping',
+        '<strong>Single HTML file</strong> &mdash; same design system as this showcase &mdash; open and present'
+      ]
+    },
+    {
+      label: 'Extract Implications',
+      terminalTitle: 'claude &mdash; research-domain-trajectory',
+      phases: [
+        {
+          prompt: '&gt; ',
+          command: 'ok let\'s generate the implications of the thesis',
+          response: `Reading thesis: 15 points, checking maturity...
+Thesis maturity: sufficient (15 points, 10 high-conviction)
+
+<span class="em">Which lens?</span>
+
+  <span class="lo">1.</span> General       <span class="lo">(broad implications)</span>
+  <span class="lo">2.</span> Investor      <span class="lo">(market positioning, risk)</span>
+  <span class="lo">3.</span> Builder       <span class="lo">(what to build, how to hire)</span>
+  <span class="lo">4.</span> Domain expert <span class="lo">(research gaps, methodology)</span>`
+        },
+        {
+          prompt: '&gt; ',
+          command: 'builder',
+          response: `Extracting implications through Builder lens...
+
+<span class="sep">───────────────────── </span><span class="em">Implications (Builder)</span><span class="sep"> ─────────────────────</span>
+
+  <span class="hi">1. Build agent orchestration before competitors</span>
+     <span class="lo">From:</span> T-TRJ-2, T-TRJ-14, T-TRJ-15
+     <span class="lo">Confidence:</span> <span class="ok">HIGH</span> &middot; <span class="lo">Horizon:</span> 12-18 months
+
+  <span class="hi">2. Default to commodity APIs, subscribe selectively</span>
+     <span class="lo">From:</span> T-TRJ-15
+     <span class="lo">Confidence:</span> <span class="hi">MEDIUM-HIGH</span> &middot; <span class="lo">Horizon:</span> 6-12 months
+
+  <span class="hi">3. Hire for judgment density, not headcount</span>
+     <span class="lo">From:</span> T-TRJ-2, T-TRJ-9
+     <span class="lo">Confidence:</span> <span class="ok">HIGH</span> &middot; <span class="lo">Horizon:</span> now
+
+  <span class="hi">4. Plan for the 3-7 year restructuring window</span>
+     <span class="lo">From:</span> T-TRJ-1, T-TRJ-7
+     <span class="lo">Confidence:</span> <span class="hi">MEDIUM</span> &middot; <span class="lo">Horizon:</span> 3-7 years
+
+Each implication stress-tested against inversion, crowded trade, and execution risk.
+Full details in the panel.
+
+<span class="ok">&#10003;</span> Created IMPLICATIONS.md with 4 implications (Builder lens)
+<span class="ok">&#10003;</span> Committed: [research-domain-trajectory] Synthesize: 4 implications from thesis`
+        },
+        {
+          prompt: '&gt; ',
+          command: '',
+          response: ''
+        }
+      ],
+      textNum: '08',
+      textTitle: 'Extract Implications',
+      textDesc: 'The &ldquo;so what&rdquo; of your research. Each implication traces to specific thesis points and tells you what to do.',
+      callouts: [
+        '<strong>Lens-specific</strong> &mdash; implications shaped by your perspective &mdash; builder, investor, general',
+        '<strong>Action-oriented</strong> &mdash; things you can do, not things you can observe',
+        '<strong>Challenged</strong> &mdash; each implication stress-tested against inversion, crowded trade, execution risk'
+      ]
+    }
+  ];
+
+  // ============================
+  // PANEL CONTENT & FUNCTIONS
+  // ============================
+  const synthesisPanel = document.getElementById('synthesisPanel');
+  const synthesisPanelBody = document.getElementById('synthesisPanelBody');
+  const SYNTHESIS_PANEL_CONTENT = `<h3>Hypothesis</h3>
+<p>The agent supply chain stratifies into three tiers: commodity API substrate, open-source orchestration, and premium vertical agents for regulated or high-stakes domains. Compacts default to build-on-commodity and only subscribe to verticals when domain risk justifies the premium.</p>
+<h3>Confidence</h3>
+<ul>
+  <li><span class="confidence-tag high">HIGH</span> Commodity API layer is real and accelerating</li>
+  <li><span class="confidence-tag medium">MEDIUM</span> Open-source orchestration closes the gap for routine tasks</li>
+  <li><span class="confidence-tag low">LOW</span> Timeline for vertical agent premium collapse</li>
+</ul>
+<h3>Key Arguments</h3>
+<ul>
+  <li>Foundation model APIs commoditize fast &mdash; 80%+ of agent builders use them as substrate</li>
+  <li>Vertical agents charge 10-50x raw API cost but provide domain-specific reliability</li>
+  <li>Open-source frameworks reach ~70% of vertical quality on standard tasks, ~40-50% on complex reasoning</li>
+</ul>
+<h3>Counter-arguments</h3>
+<ul>
+  <li>Open-source may collapse vertical premiums entirely within 18 months</li>
+  <li>Regulatory requirements could entrench vertical agents in finance and healthcare</li>
+</ul>
+<h3>Falsifiable if</h3>
+<p>Vertical agent revenue grows faster than commodity API revenue through 2028, indicating specialization &mdash; not commoditization &mdash; is the dominant trend.</p>`;
+
+  function showSynthesisPanel() {
+    synthesisPanelBody.innerHTML = SYNTHESIS_PANEL_CONTENT;
+    synthesisPanel.classList.add('visible');
+    document.querySelector('.demo-split').classList.add('synth-active');
+  }
+
+  function hideSynthesisPanel() {
+    synthesisPanel.classList.remove('visible');
+    document.querySelector('.demo-split').classList.remove('synth-active');
+  }
+
+  // --- Presentation browser panel ---
+  const presentationPanel = document.getElementById('presentationPanel');
+  const presBrowserViewport = document.getElementById('presBrowserViewport');
+  let presAutoScrollRAF = null;
+
+  const PRESENTATION_PANEL_CONTENT = `<div style="background:#06060e;color:#e2e2ef;font-family:'Inter',-apple-system,sans-serif;padding:0;">
+<!-- Hero -->
+<div style="min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 40px;border-bottom:1px solid #1a1a2e;">
+  <div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.25em;text-transform:uppercase;color:#f59e0b;margin-bottom:20px;">AI Trajectory Research</div>
+    <div style="font-size:32px;font-weight:300;letter-spacing:-0.03em;line-height:1.1;margin-bottom:12px;">The Compact Thesis</div>
+    <div style="font-size:13px;color:#7a7a95;">Standard depth &middot; Builder audience &middot; 10 sections</div>
+  </div>
+</div>
+<!-- Section 1 -->
+<div style="padding:40px 36px;border-bottom:1px solid #1a1a2e;">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#50506a;letter-spacing:0.1em;margin-bottom:8px;">01</div>
+  <div style="font-size:22px;font-weight:300;letter-spacing:-0.02em;margin-bottom:14px;">The Catalyst</div>
+  <p style="font-size:13px;color:#7a7a95;line-height:1.7;margin-bottom:16px;">AI capability has crossed the threshold where a single person can do what previously required a team. This is not incremental improvement. It is a structural break in how businesses form and operate.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div style="background:#10101f;border:1px solid #1a1a2e;border-radius:6px;padding:16px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.1em;color:#f59e0b;margin-bottom:6px;">BEFORE</div>
+      <div style="font-size:12px;color:#7a7a95;line-height:1.6;">Teams of 10-50 required for each business function</div>
+    </div>
+    <div style="background:#10101f;border:1px solid #1a1a2e;border-radius:6px;padding:16px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.1em;color:#f59e0b;margin-bottom:6px;">AFTER</div>
+      <div style="font-size:12px;color:#7a7a95;line-height:1.6;">2-5 humans directing AI agent teams across all functions</div>
+    </div>
+  </div>
+</div>
+<!-- Section 2 -->
+<div style="padding:40px 36px;border-bottom:1px solid #1a1a2e;">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#50506a;letter-spacing:0.1em;margin-bottom:8px;">02</div>
+  <div style="font-size:22px;font-weight:300;letter-spacing:-0.02em;margin-bottom:14px;">The Compact</div>
+  <p style="font-size:13px;color:#7a7a95;line-height:1.7;margin-bottom:16px;">The Compact is the new default company structure: 2-5 humans providing judgment and direction, with AI agents handling execution across every function. Not a small business. A structurally different kind of enterprise.</p>
+  <div style="border-left:2px solid #a78bfa;padding:12px 20px;margin:16px 0;background:rgba(167,139,250,0.06);border-radius:0 6px 6px 0;">
+    <div style="font-size:14px;color:#e2e2ef;line-height:1.6;">The moat is judgment, not headcount. Every execution task becomes commoditized.</div>
+  </div>
+</div>
+<!-- Section 3 -->
+<div style="padding:40px 36px;border-bottom:1px solid #1a1a2e;">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#50506a;letter-spacing:0.1em;margin-bottom:8px;">03</div>
+  <div style="font-size:22px;font-weight:300;letter-spacing:-0.02em;margin-bottom:14px;">Agent Supply Chain</div>
+  <p style="font-size:13px;color:#7a7a95;line-height:1.7;margin-bottom:16px;">The agent supply chain stratifies into three tiers. Commodity API substrate handles raw inference. Open-source orchestration covers routine tasks. Premium vertical agents survive only where regulation attaches to the task itself.</p>
+  <div style="display:flex;flex-direction:column;gap:8px;">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#10101f;border:1px solid #1a1a2e;border-radius:6px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#34d399;background:rgba(52,211,153,0.15);padding:2px 6px;border-radius:3px;">TIER 1</div>
+      <div style="font-size:12px;color:#7a7a95;">Commodity APIs &mdash; foundation model inference</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#10101f;border:1px solid #1a1a2e;border-radius:6px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#f59e0b;background:rgba(245,158,11,0.15);padding:2px 6px;border-radius:3px;">TIER 2</div>
+      <div style="font-size:12px;color:#7a7a95;">Open-source orchestration &mdash; routine execution</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#10101f;border:1px solid #1a1a2e;border-radius:6px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#ff6b4a;background:rgba(255,107,74,0.15);padding:2px 6px;border-radius:3px;">TIER 3</div>
+      <div style="font-size:12px;color:#7a7a95;">Premium verticals &mdash; regulated, high-stakes domains</div>
+    </div>
+  </div>
+</div>
+<!-- Pullquote -->
+<div style="padding:36px 40px;border-bottom:1px solid #1a1a2e;position:relative;">
+  <div style="position:absolute;top:0;left:40px;width:50px;height:2px;background:#f59e0b;"></div>
+  <div style="font-size:18px;font-weight:300;line-height:1.5;color:#e2e2ef;">The bottleneck shifts from execution capacity to judgment quality. The companies that win are the ones that know what to tell the agents to do.</div>
+</div>
+<!-- Footer -->
+<div style="padding:30px 40px;text-align:center;">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:#f59e0b;margin-bottom:8px;">AI Trajectory Research</div>
+  <div style="font-size:11px;color:#50506a;">Generated 2026-02-27 &middot; Standard &middot; Builder &middot; P for presentation mode</div>
+</div>
+</div>`;
+
+  function showPresentationPanel() {
+    presBrowserViewport.innerHTML = PRESENTATION_PANEL_CONTENT;
+    presentationPanel.classList.add('visible');
+    document.querySelector('.demo-split').classList.add('pres-active');
+    setTimeout(() => startPresAutoScroll(), 600);
+  }
+
+  function hidePresentationPanel() {
+    presentationPanel.classList.remove('visible');
+    document.querySelector('.demo-split').classList.remove('pres-active');
+    stopPresAutoScroll();
+  }
+
+  function startPresAutoScroll() {
+    const viewport = presBrowserViewport;
+    const content = viewport.firstElementChild;
+    if (!content) return;
+
+    const maxScroll = content.scrollHeight - viewport.clientHeight;
+    if (maxScroll <= 0) return;
+
+    let startTime = null;
+    const scrollSpeed = 30;
+    const duration = Math.min(4000, (maxScroll / scrollSpeed) * 1000);
+
+    function step(timestamp) {
+      if (!startTime) startTime = timestamp;
+      const elapsed = timestamp - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 2);
+      viewport.scrollTop = eased * maxScroll;
+
+      if (progress < 1) {
+        presAutoScrollRAF = requestAnimationFrame(step);
+      }
+    }
+
+    presAutoScrollRAF = requestAnimationFrame(step);
+  }
+
+  function stopPresAutoScroll() {
+    if (presAutoScrollRAF) {
+      cancelAnimationFrame(presAutoScrollRAF);
+      presAutoScrollRAF = null;
+    }
+  }
+
+  // --- Implications slide-in panel ---
+  const implicationsPanel = document.getElementById('implicationsPanel');
+  const implicationsPanelBody = document.getElementById('implicationsPanelBody');
+
+  const IMPLICATIONS_PANEL_CONTENT = `<h3>Implications &mdash; Builder Lens</h3>
+<div style="margin:12px 0 16px;padding:14px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <span class="confidence-tag high">HIGH</span>
+    <span style="font-weight:600;color:#24292e;font-size:14px;">1. Build agent orchestration before competitors</span>
+  </div>
+  <div style="font-size:11px;color:#9a6700;margin-bottom:6px;">From: T-TRJ-2, T-TRJ-14, T-TRJ-15 &middot; Horizon: 12-18 months</div>
+  <p style="margin:0;">The Compact model runs on agent teams. Infrastructure for managing, monitoring, and swapping agents becomes the core operational advantage. First-movers accumulate workflow knowledge that compounds.</p>
+</div>
+<div style="margin:0 0 16px;padding:14px 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <span class="confidence-tag medium">MEDIUM-HIGH</span>
+    <span style="font-weight:600;color:#24292e;font-size:14px;">2. Default to commodity APIs, subscribe selectively</span>
+  </div>
+  <div style="font-size:11px;color:#9a6700;margin-bottom:6px;">From: T-TRJ-15 &middot; Horizon: 6-12 months</div>
+  <p style="margin:0;">The agent supply chain stratifies. Use foundation model APIs and open-source orchestration for routine execution. Pay the vertical premium only for high-stakes domains where reliability failures carry real cost.</p>
+</div>
+<div style="margin:0 0 16px;padding:14px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <span class="confidence-tag high">HIGH</span>
+    <span style="font-weight:600;color:#24292e;font-size:14px;">3. Hire for judgment density, not headcount</span>
+  </div>
+  <div style="font-size:11px;color:#9a6700;margin-bottom:6px;">From: T-TRJ-2, T-TRJ-9 &middot; Horizon: now</div>
+  <p style="margin:0;">Every execution role gets automated. Recruit for the ability to direct, evaluate, and decide. A 3-person team with strong judgment beats a 30-person team doing what agents can do.</p>
+</div>
+<div style="margin:0 0 16px;padding:14px 16px;background:#fff8c5;border:1px solid #fde68a;border-radius:8px;">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+    <span class="confidence-tag medium">MEDIUM</span>
+    <span style="font-weight:600;color:#24292e;font-size:14px;">4. Plan for the 3-7 year restructuring window</span>
+  </div>
+  <div style="font-size:11px;color:#9a6700;margin-bottom:6px;">From: T-TRJ-1, T-TRJ-7 &middot; Horizon: 3-7 years</div>
+  <p style="margin:0;">The transition is fast enough to matter for current strategy but slow enough that premature moves carry real cost. Build iteratively, don&rsquo;t bet the company on a single architecture.</p>
+</div>
+<h3>Stress Test</h3>
+<ul>
+  <li>Each implication tested against inversion, crowded trade, and execution risk</li>
+  <li>Confidence levels reflect evidence strength, not conviction</li>
+  <li>Time horizons derived from thesis point dependencies</li>
+</ul>`;
+
+  function showImplicationsPanel() {
+    implicationsPanelBody.innerHTML = IMPLICATIONS_PANEL_CONTENT;
+    implicationsPanel.classList.add('visible');
+    document.querySelector('.demo-split').classList.add('impl-active');
+  }
+
+  function hideImplicationsPanel() {
+    implicationsPanel.classList.remove('visible');
+    document.querySelector('.demo-split').classList.remove('impl-active');
+  }
+
+  // ============================
+  // DEMO STATE & DOM REFS
+  // ============================
+  const demoTerminalBody = document.getElementById('demoTerminalBody');
+  const demoTerminalContent = document.getElementById('demoTerminalContent');
+  const demoTerminalTitle = document.getElementById('demoTerminalTitle');
+  const demoTextContent = document.getElementById('demoTextContent');
+  const pills = document.querySelectorAll('.bc-pill');
+  const lines = document.querySelectorAll('.bc-connector');
+  const groupContainers = document.querySelectorAll('.bc-group-container');
+  const cycleArrow = document.querySelector('.bc-cycle-arrow');
+  const stepNames = document.querySelectorAll('.bc-step-name');
+  const artifactOverlay = document.getElementById('artifactOverlay');
+  const artifactCard = document.getElementById('artifactCard');
+
+  // --- Artifact overlay content (keyed by step index) ---
+  const ARTIFACT_CONTENT = {};
+
+  function showArtifact(key) {
+    const content = ARTIFACT_CONTENT[key];
+    if (!content) { hideArtifact(); return; }
+    artifactCard.innerHTML = content;
+    artifactOverlay.classList.add('visible');
+  }
+
+  function hideArtifact() {
+    artifactOverlay.classList.remove('visible');
+  }
+
+  let demoStep = 0;
+  let demoPhase = 0;
+  let animating = false;
+  let typingTimeout = null;
+
+  // --- Slot mapping helpers ---
+  function getPhaseCount(step) {
+    return step.phases ? step.phases.length : 1;
+  }
+
+  function getTotalSlots() {
+    let total = 0;
+    for (let i = 0; i < DEMO_STEPS.length; i++) {
+      total += getPhaseCount(DEMO_STEPS[i]);
+    }
+    return total;
+  }
+
+  const totalSlots = getTotalSlots();
+
+  function slotToStepPhase(slot) {
+    let remaining = slot;
+    for (let i = 0; i < DEMO_STEPS.length; i++) {
+      const count = getPhaseCount(DEMO_STEPS[i]);
+      if (remaining < count) {
+        return { stepIndex: i, phaseIndex: remaining };
+      }
+      remaining -= count;
+    }
+    const lastStep = DEMO_STEPS.length - 1;
+    return { stepIndex: lastStep, phaseIndex: getPhaseCount(DEMO_STEPS[lastStep]) - 1 };
+  }
+
+  function stepPhaseToSlot(stepIndex, phaseIndex) {
+    let slot = 0;
+    for (let i = 0; i < stepIndex; i++) {
+      slot += getPhaseCount(DEMO_STEPS[i]);
+    }
+    return slot + phaseIndex;
+  }
+
+  function lastPhaseOf(stepIndex) {
+    return getPhaseCount(DEMO_STEPS[stepIndex]) - 1;
+  }
+
+  function getPhaseData(step, phaseIndex) {
+    if (step.phases) {
+      return step.phases[phaseIndex];
+    }
+    return { prompt: step.prompt, command: step.command, response: step.response };
+  }
+
+  // --- Step/phase navigation ---
+  function goToStepPhase(stepIndex, phaseIndex, animated) {
+    if (stepIndex < 0 || stepIndex >= DEMO_STEPS.length) return;
+    const maxPhase = lastPhaseOf(stepIndex);
+    phaseIndex = Math.max(0, Math.min(phaseIndex, maxPhase));
+
+    // Skip if already at this exact position and content is shown
+    if (stepIndex === demoStep && phaseIndex === demoPhase && demoTerminalContent.innerHTML !== '') return;
+
+    const prevStep = demoStep;
+    const prevPhase = demoPhase;
+    demoStep = stepIndex;
+    demoPhase = phaseIndex;
+    updateBreadcrumb();
+
+    // Panel logic: synthesis (step 3 phase 1), presentation (step 6 phase 4), implications (step 7 phase 2), artifact overlay
+    if (stepIndex === 3 && phaseIndex === 1) {
+      showSynthesisPanel();
+      hidePresentationPanel();
+      hideImplicationsPanel();
+      hideArtifact();
+    } else if (stepIndex === 6 && phaseIndex === 4) {
+      showPresentationPanel();
+      hideSynthesisPanel();
+      hideImplicationsPanel();
+      hideArtifact();
+    } else if (stepIndex === 7 && phaseIndex === 2) {
+      showImplicationsPanel();
+      hideSynthesisPanel();
+      hidePresentationPanel();
+      hideArtifact();
+    } else {
+      hideSynthesisPanel();
+      hidePresentationPanel();
+      hideImplicationsPanel();
+      const phaseKey = `${stepIndex}:${phaseIndex}`;
+      if (ARTIFACT_CONTENT[phaseKey]) {
+        showArtifact(phaseKey);
+      } else if (ARTIFACT_CONTENT[stepIndex]) {
+        showArtifact(stepIndex);
+      } else {
+        hideArtifact();
+      }
+    }
+
+    if (!animated) {
+      showStepInstant(stepIndex, phaseIndex);
+    } else if (stepIndex > prevStep || prevPhase === -1) {
+      animateStepAppend(stepIndex, phaseIndex);
+    } else if (stepIndex < prevStep) {
+      animateStepRetreat(stepIndex, phaseIndex);
+    } else if (phaseIndex > prevPhase) {
+      animatePhaseAdvance(stepIndex, phaseIndex, prevPhase);
+    } else if (phaseIndex < prevPhase) {
+      animatePhaseRetreat(stepIndex, phaseIndex);
+    }
+  }
+
+  // Color map: step index → group color
+  const stepColor = ['amber', 'amber', 'cyan', 'cyan', 'cyan', 'cyan', 'purple', 'purple'];
+
+  function updateBreadcrumb() {
+    pills.forEach((pill, i) => {
+      const color = stepColor[i];
+      pill.classList.remove('active-amber', 'active-cyan', 'active-purple',
+                            'done-amber', 'done-cyan', 'done-purple');
+      if (i === demoStep) {
+        pill.classList.add('active-' + color);
+      } else if (i < demoStep) {
+        pill.classList.add('done-' + color);
+      }
+    });
+
+    lines.forEach((line) => {
+      line.classList.remove('filled', 'filled-cyan');
+      const lineIdx = parseInt(line.getAttribute('data-line'));
+      if (lineIdx === 1 && demoStep > 1) {
+        line.classList.add('filled');
+      }
+      if (lineIdx === 5 && demoStep > 5) {
+        line.classList.add('filled-cyan');
+      }
+    });
+
+    groupContainers.forEach((gc) => {
+      gc.classList.remove('group-active');
+    });
+    if (demoStep <= 1) groupContainers[0].classList.add('group-active');
+    else if (demoStep <= 5) groupContainers[1].classList.add('group-active');
+    else groupContainers[2].classList.add('group-active');
+
+    if (demoStep >= 2 && demoStep <= 5) {
+      cycleArrow.classList.add('arrow-active');
+    } else {
+      cycleArrow.classList.remove('arrow-active');
+    }
+
+    stepNames.forEach((name) => {
+      const nameStep = parseInt(name.getAttribute('data-step'));
+      const color = stepColor[nameStep];
+      name.classList.remove('name-active-amber', 'name-active-cyan', 'name-active-purple');
+      if (nameStep === demoStep) {
+        name.classList.add('name-active-' + color);
+      }
+    });
+
+    // Update slide number for demo steps
+    if (typeof updateSlideNumber === 'function') {
+      updateSlideNumber();
+    }
+  }
+
+  // --- HTML-aware character streaming ---
+  function streamResponse(html, container, guardCheck, callback) {
+    const tokens = [];
+    let i = 0;
+    while (i < html.length) {
+      if (html[i] === '<') {
+        const end = html.indexOf('>', i);
+        if (end === -1) { tokens.push({ type: 'char', text: html[i] }); i++; continue; }
+        tokens.push({ type: 'tag', text: html.substring(i, end + 1) });
+        i = end + 1;
+      } else if (html[i] === '&') {
+        const end = html.indexOf(';', i);
+        if (end === -1 || end - i > 10) { tokens.push({ type: 'char', text: html[i] }); i++; continue; }
+        tokens.push({ type: 'entity', text: html.substring(i, end + 1) });
+        i = end + 1;
+      } else {
+        tokens.push({ type: 'char', text: html[i] });
+        i++;
+      }
+    }
+
+    const visibleIndices = [];
+    for (let t = 0; t < tokens.length; t++) {
+      if (tokens[t].type === 'char' || tokens[t].type === 'entity') {
+        visibleIndices.push(t);
+      }
+    }
+
+    const output = document.createElement('span');
+    output.className = 'demo-stream-output';
+    container.appendChild(output);
+
+    const cursor = document.createElement('span');
+    cursor.className = 'demo-cursor';
+    container.appendChild(cursor);
+
+    let revealIdx = 0;
+
+    function buildHTML(upToTokenIndex) {
+      let s = '';
+      for (let t = 0; t <= upToTokenIndex; t++) {
+        s += tokens[t].text;
+      }
+      return s;
+    }
+
+    function streamNext() {
+      if (!guardCheck()) { animating = false; cursor.remove(); return; }
+      if (revealIdx >= visibleIndices.length) {
+        cursor.classList.add('fading');
+        setTimeout(() => cursor.remove(), 100);
+        if (callback) callback();
+        return;
+      }
+
+      const tokenIdx = visibleIndices[revealIdx];
+      output.innerHTML = buildHTML(tokenIdx);
+      revealIdx++;
+
+      demoTerminalBody.scrollTop = demoTerminalBody.scrollHeight;
+
+      const currentChar = tokens[tokenIdx].text;
+      const len = visibleIndices.length;
+      let baseDelay, nlDelay;
+      if (len <= 60) {
+        baseDelay = 1; nlDelay = 4;
+      } else if (len <= 200) {
+        baseDelay = 0; nlDelay = 1;
+      } else {
+        baseDelay = 0; nlDelay = 0;
+      }
+      const delay = currentChar === '\n' ? nlDelay : baseDelay;
+      typingTimeout = setTimeout(streamNext, delay);
+    }
+
+    if (visibleIndices.length > 0) {
+      streamNext();
+    } else {
+      cursor.classList.add('fading');
+      setTimeout(() => cursor.remove(), 100);
+      if (callback) callback();
+    }
+  }
+
+  // --- Type a command, then stream response char-by-char ---
+  function typeCommandThenReveal(phaseData, container, guardCheck, callback) {
+    const promptStr = phaseData.prompt || '&gt; ';
+    const promptHTML = '<span class="prompt">' + promptStr + '</span>';
+    const commandText = phaseData.command;
+    let charIndex = 0;
+
+    const cmdLine = document.createElement('div');
+    cmdLine.style.whiteSpace = 'pre-wrap';
+    cmdLine.innerHTML = promptHTML + '<span class="demo-cursor"></span>';
+    container.appendChild(cmdLine);
+
+    demoTerminalBody.scrollTop = demoTerminalBody.scrollHeight;
+
+    function typeNextChar() {
+      if (!guardCheck()) { animating = false; return; }
+      if (charIndex < commandText.length) {
+        const typed = commandText.substring(0, charIndex + 1);
+        cmdLine.innerHTML = promptHTML + '<span class="cmd">' + typed + '</span><span class="demo-cursor"></span>';
+        charIndex++;
+        demoTerminalBody.scrollTop = demoTerminalBody.scrollHeight;
+        typingTimeout = setTimeout(typeNextChar, 25);
+      } else {
+        cmdLine.innerHTML = promptHTML + '<span class="cmd">' + commandText + '</span>';
+
+        typingTimeout = setTimeout(() => {
+          if (!guardCheck()) { animating = false; return; }
+          streamResponse('\n\n' + phaseData.response, container, guardCheck, callback);
+        }, 60);
+      }
+    }
+
+    typingTimeout = setTimeout(typeNextChar, 100);
+  }
+
+  // --- Instant display (pill click / skip) ---
+  function showStepInstant(stepIndex, phaseIndex) {
+    cancelAnimation();
+
+    demoTextContent.style.minHeight = '';
+    demoTerminalContent.classList.remove('fading');
+    demoTerminalContent.innerHTML = '';
+
+    for (let s = 0; s <= stepIndex; s++) {
+      if (s > 0) {
+        const sep = document.createElement('div');
+        sep.className = 'demo-step-separator';
+        demoTerminalContent.appendChild(sep);
+      }
+
+      const st = DEMO_STEPS[s];
+      const maxP = (s < stepIndex) ? lastPhaseOf(s) : phaseIndex;
+
+      const stepContainer = document.createElement('div');
+      stepContainer.className = 'demo-step-container';
+      stepContainer.setAttribute('data-step', s);
+
+      if (st.phases) {
+        let hasContent = false;
+        for (let p = 0; p <= maxP; p++) {
+          const phase = st.phases[p];
+          if (phase.command === '') continue;
+          hasContent = true;
+          const phaseContainer = document.createElement('div');
+          phaseContainer.className = 'demo-phase-container';
+          phaseContainer.setAttribute('data-phase', p);
+
+          const promptStr = phase.prompt || '&gt; ';
+          let phaseHTML = `<span class="prompt">${promptStr}</span><span class="cmd">${phase.command}</span>\n\n${phase.response}`;
+          if (p < maxP) phaseHTML += '\n\n';
+          phaseContainer.innerHTML = phaseHTML;
+
+          stepContainer.appendChild(phaseContainer);
+        }
+        if (!hasContent) {
+          const cursorPhase = st.phases[maxP];
+          const promptStr = cursorPhase ? (cursorPhase.prompt || '&gt; ') : '&gt; ';
+          stepContainer.innerHTML = '<span class="prompt">' + promptStr + '</span><span class="demo-cursor"></span>';
+        }
+      } else {
+        const promptStr = st.prompt || '&gt; ';
+        stepContainer.innerHTML = `<span class="prompt">${promptStr}</span><span class="cmd">${st.command}</span>\n\n${st.response}`;
+      }
+
+      demoTerminalContent.appendChild(stepContainer);
+    }
+
+    const step = DEMO_STEPS[stepIndex];
+    demoTextContent.classList.remove('fading');
+    demoTextContent.innerHTML = buildTextPanelHTML(step);
+
+    appendIdleCursor();
+    demoTerminalBody.scrollTop = demoTerminalBody.scrollHeight;
+    animating = false;
+  }
+
+  // --- Step append (forward step transition, continuous terminal) ---
+  function animateStepAppend(stepIndex, phaseIndex) {
+    if (animating) {
+      showStepInstant(stepIndex, phaseIndex);
+      return;
+    }
+
+    animating = true;
+    const step = DEMO_STEPS[stepIndex];
+
+    const currentHeight = demoTextContent.offsetHeight;
+    demoTextContent.style.minHeight = currentHeight + 'px';
+
+    demoTextContent.classList.add('fading');
+
+    setTimeout(() => {
+      if (demoStep !== stepIndex) { animating = false; demoTextContent.style.minHeight = ''; return; }
+
+      removeIdleCursor();
+
+      demoTextContent.innerHTML = buildTextPanelHTML(step);
+      demoTextContent.classList.remove('fading');
+      setTimeout(() => { demoTextContent.style.minHeight = ''; }, 200);
+
+      if (demoTerminalContent.children.length > 0) {
+        const sep = document.createElement('div');
+        sep.className = 'demo-step-separator';
+        demoTerminalContent.appendChild(sep);
+      }
+
+      const stepContainer = document.createElement('div');
+      stepContainer.className = 'demo-step-container';
+      stepContainer.setAttribute('data-step', stepIndex);
+      demoTerminalContent.appendChild(stepContainer);
+
+      const phaseData = getPhaseData(step, step.phases ? 0 : 0);
+
+      let container;
+      if (step.phases) {
+        container = document.createElement('div');
+        container.className = 'demo-phase-container';
+        container.setAttribute('data-phase', '0');
+        stepContainer.appendChild(container);
+      } else {
+        container = stepContainer;
+      }
+
+      const guardCheck = () => demoStep === stepIndex;
+
+      if (phaseData.command === '') {
+        const promptStr = phaseData.prompt || '&gt; ';
+        container.innerHTML = '<span class="prompt">' + promptStr + '</span><span class="demo-cursor"></span>';
+        animating = false;
+      } else {
+        typeCommandThenReveal(phaseData, container, guardCheck, () => {
+          if (!guardCheck()) { animating = false; return; }
+
+          if (step.phases && phaseIndex > 0) {
+            animateRemainingPhases(stepIndex, 1, phaseIndex, guardCheck);
+          } else {
+            animating = false;
+            appendIdleCursor();
+          }
+        });
+      }
+    }, 150);
+  }
+
+  // --- Animate remaining phases sequentially ---
+  function animateRemainingPhases(stepIndex, fromPhase, targetPhase, guardCheck) {
+    if (fromPhase > targetPhase) {
+      animating = false;
+      appendIdleCursor();
+      return;
+    }
+    if (!guardCheck()) { animating = false; return; }
+
+    const step = DEMO_STEPS[stepIndex];
+    const phaseData = step.phases[fromPhase];
+    const stepContainer = demoTerminalContent.querySelector(`[data-step="${stepIndex}"]`);
+
+    if (phaseData.command === '') {
+      animateRemainingPhases(stepIndex, fromPhase + 1, targetPhase, guardCheck);
+      return;
+    }
+
+    const sep = document.createElement('div');
+    sep.className = 'demo-phase-sep';
+    sep.innerHTML = '\u200b';
+
+    const prevContainer = stepContainer ? stepContainer.querySelector(`[data-phase="${fromPhase - 1}"]`) : demoTerminalContent.querySelector(`[data-phase="${fromPhase - 1}"]`);
+    if (prevContainer) prevContainer.appendChild(sep);
+
+    const container = document.createElement('div');
+    container.className = 'demo-phase-container';
+    container.setAttribute('data-phase', fromPhase);
+    if (stepContainer) {
+      stepContainer.appendChild(container);
+    } else {
+      demoTerminalContent.appendChild(container);
+    }
+
+    typeCommandThenReveal(phaseData, container, guardCheck, () => {
+      animateRemainingPhases(stepIndex, fromPhase + 1, targetPhase, guardCheck);
+    });
+  }
+
+  // --- Phase advance (same step, higher phase, animated) ---
+  function animatePhaseAdvance(stepIndex, targetPhase, fromPhase) {
+    if (animating) {
+      showStepInstant(stepIndex, targetPhase);
+      return;
+    }
+
+    animating = true;
+    const step = DEMO_STEPS[stepIndex];
+    const nextPhase = fromPhase + 1;
+    const phaseData = step.phases[nextPhase];
+    const stepContainer = demoTerminalContent.querySelector(`[data-step="${stepIndex}"]`) || demoTerminalContent;
+
+    const guardCheck = () => demoStep === stepIndex && demoPhase >= nextPhase;
+
+    removeIdleCursor();
+
+    const oldCursors = stepContainer.querySelectorAll('.demo-cursor');
+    oldCursors.forEach(c => c.remove());
+
+    const emptyContainer = stepContainer.querySelector(`[data-phase="${fromPhase}"]`);
+    if (emptyContainer && step.phases[fromPhase] && step.phases[fromPhase].command === '') {
+      emptyContainer.remove();
+    }
+
+    if (step.phases[fromPhase] && step.phases[fromPhase].command !== '') {
+      const sep = document.createElement('div');
+      sep.className = 'demo-phase-sep';
+      sep.innerHTML = '\u200b';
+      const prevContainer = stepContainer.querySelector(`[data-phase="${fromPhase}"]`);
+      if (prevContainer) prevContainer.appendChild(sep);
+    }
+
+    const container = document.createElement('div');
+    container.className = 'demo-phase-container';
+    container.setAttribute('data-phase', nextPhase);
+    stepContainer.appendChild(container);
+
+    typeCommandThenReveal(phaseData, container, guardCheck, () => {
+      if (nextPhase < targetPhase) {
+        animateRemainingPhases(stepIndex, nextPhase + 1, targetPhase, () => demoStep === stepIndex);
+      } else {
+        animating = false;
+        appendIdleCursor();
+      }
+    });
+  }
+
+  // --- Phase retreat (same step, lower phase, animated) ---
+  function animatePhaseRetreat(stepIndex, targetPhase) {
+    cancelAnimation();
+
+    const stepContainer = demoTerminalContent.querySelector(`[data-step="${stepIndex}"]`) || demoTerminalContent;
+
+    const containers = stepContainer.querySelectorAll('[data-phase]');
+    const toRemove = [];
+    containers.forEach(c => {
+      const p = parseInt(c.getAttribute('data-phase'));
+      if (p > targetPhase) {
+        toRemove.push(c);
+        c.classList.add('fading');
+      }
+    });
+
+    setTimeout(() => {
+      toRemove.forEach(c => c.remove());
+      const step = DEMO_STEPS[stepIndex];
+      if (step.phases && step.phases[targetPhase] && step.phases[targetPhase].command === '') {
+        stepContainer.innerHTML = '';
+        const promptStr = step.phases[targetPhase].prompt || '&gt; ';
+        stepContainer.innerHTML = '<span class="prompt">' + promptStr + '</span><span class="demo-cursor"></span>';
+      } else {
+        const lastContainer = stepContainer.querySelector(`[data-phase="${targetPhase}"]`);
+        if (lastContainer) {
+          const lastChild = lastContainer.lastElementChild;
+          if (lastChild && lastChild.classList.contains('demo-phase-sep')) {
+            lastChild.remove();
+          }
+        }
+      }
+      appendIdleCursor();
+      demoTerminalBody.scrollTop = demoTerminalBody.scrollHeight;
+    }, 150);
+  }
+
+  function cancelAnimation() {
+    if (typingTimeout) {
+      clearTimeout(typingTimeout);
+      typingTimeout = null;
+    }
+    animating = false;
+  }
+
+  function appendIdleCursor() {
+    if (demoTerminalContent.querySelector('.demo-idle-cursor')) return;
+    const idle = document.createElement('div');
+    idle.className = 'demo-idle-cursor';
+    idle.innerHTML = '<span class="prompt">&gt; </span><span class="demo-cursor"></span>';
+    demoTerminalContent.appendChild(idle);
+    demoTerminalBody.scrollTop = demoTerminalBody.scrollHeight;
+  }
+
+  function removeIdleCursor() {
+    const cursors = demoTerminalContent.querySelectorAll('.demo-idle-cursor');
+    cursors.forEach(c => c.remove());
+  }
+
+  // --- Step retreat (backward navigation across step boundary) ---
+  function animateStepRetreat(targetStep, targetPhase) {
+    cancelAnimation();
+    removeIdleCursor();
+
+    const allSteps = demoTerminalContent.querySelectorAll('.demo-step-container');
+    const toRemove = [];
+    allSteps.forEach(sc => {
+      const s = parseInt(sc.getAttribute('data-step'));
+      if (s > targetStep) {
+        toRemove.push(sc);
+        sc.classList.add('fading');
+        const prev = sc.previousElementSibling;
+        if (prev && prev.classList.contains('demo-step-separator')) {
+          toRemove.push(prev);
+        }
+      }
+    });
+
+    const currentHeight = demoTextContent.offsetHeight;
+    demoTextContent.style.minHeight = currentHeight + 'px';
+    demoTextContent.classList.add('fading');
+
+    setTimeout(() => {
+      toRemove.forEach(el => el.remove());
+
+      const stepContainer = demoTerminalContent.querySelector(`[data-step="${targetStep}"]`);
+      if (stepContainer) {
+        const step = DEMO_STEPS[targetStep];
+        if (step.phases) {
+          const phaseContainers = stepContainer.querySelectorAll('[data-phase]');
+          phaseContainers.forEach(pc => {
+            const p = parseInt(pc.getAttribute('data-phase'));
+            if (p > targetPhase) {
+              pc.remove();
+            }
+          });
+          const lastContainer = stepContainer.querySelector(`[data-phase="${targetPhase}"]`);
+          if (lastContainer) {
+            const lastChild = lastContainer.lastElementChild;
+            if (lastChild && lastChild.classList.contains('demo-phase-sep')) {
+              lastChild.remove();
+            }
+          }
+        }
+      }
+
+      const step = DEMO_STEPS[targetStep];
+      demoTextContent.innerHTML = buildTextPanelHTML(step);
+      demoTextContent.classList.remove('fading');
+      setTimeout(() => { demoTextContent.style.minHeight = ''; }, 200);
+
+      if (stepContainer) {
+        demoTerminalBody.scrollTop = stepContainer.offsetTop - demoTerminalContent.offsetTop;
+      }
+
+      appendIdleCursor();
+    }, 150);
+  }
+
+  // --- Text panel builder ---
+  function buildTextPanelHTML(step) {
+    let calloutsHTML = '';
+    if (step.callouts) {
+      calloutsHTML = '<div class="demo-callouts">' +
+        step.callouts.map(c =>
+          `<div class="demo-callout">
+            <div class="demo-callout-marker"></div>
+            <div class="demo-callout-text">${c}</div>
+          </div>`
+        ).join('') +
+        '</div>';
+    }
+
+    return `
+      <div class="demo-text-num">${step.textNum}</div>
+      <div class="demo-text-title">${step.textTitle}</div>
+      <div class="demo-text-desc">${step.textDesc}</div>
+      ${calloutsHTML}
+    `;
+  }
+
+  // ============================
+  // SLIDE CONTROLLER
+  // ============================
+  const SLIDES = [
+    { type: 'section', el: document.getElementById('hero') },
+    { type: 'section', el: document.getElementById('the-problem') },
+    { type: 'section', el: document.getElementById('the-architecture') },
+    { type: 'section', el: document.getElementById('questions-to-thesis') },
+    { type: 'demo',    el: document.getElementById('demoSlide') },
+    { type: 'section', el: document.getElementById('end') },
+  ];
+
+  let currentSlide = 0;
+  let slideAnimating = false;
+  const slideNumText = document.getElementById('slideNumText');
+
+  function revealSlideContent(el) {
+    el.querySelectorAll('.reveal, .reveal-left').forEach(r => {
+      r.classList.add('visible');
+    });
+  }
+
+  // Reveal hero content immediately
+  revealSlideContent(SLIDES[0].el);
+
+  function updateSlideNumber() {
+    const slide = SLIDES[currentSlide];
+    let num;
+    if (slide.type === 'demo') {
+      num = '05.' + (demoStep + 1);
+    } else {
+      num = String(currentSlide + 1).padStart(2, '0');
+    }
+
+    slideNumText.classList.add('morphing');
+    setTimeout(() => {
+      slideNumText.textContent = num;
+      slideNumText.classList.remove('morphing');
+    }, 200);
+  }
+
+  function goToSlide(index, direction) {
+    if (index < 0 || index >= SLIDES.length) return;
+    if (index === currentSlide) return;
+    if (slideAnimating) return;
+    dismissOnboardingHint();
+
+    slideAnimating = true;
+    const oldSlide = SLIDES[currentSlide];
+    const newSlide = SLIDES[index];
+    const dir = direction || (index > currentSlide ? 1 : -1);
+
+    // Exit old slide
+    oldSlide.el.classList.remove('active');
+    oldSlide.el.classList.add(dir > 0 ? 'slide-exit-up' : 'slide-exit-down');
+
+    // Enter new slide
+    newSlide.el.classList.add(dir > 0 ? 'slide-enter-down' : 'slide-enter-up');
+    newSlide.el.classList.add('active');
+    newSlide.el.scrollTop = 0;
+
+    // Force reflow then remove enter class to trigger transition
+    newSlide.el.offsetHeight;
+    newSlide.el.classList.remove('slide-enter-down', 'slide-enter-up');
+
+    currentSlide = index;
+    updateSlideNumber();
+    updateProgressTimeline();
+
+    // Trigger reveals on new slide
+    setTimeout(() => revealSlideContent(newSlide.el), 100);
+
+    // If entering demo, initialize it
+    if (newSlide.type === 'demo' && demoPhase === -1) {
+      goToStepPhase(0, 0, true);
+    }
+
+    // Clean up after transition
+    setTimeout(() => {
+      oldSlide.el.classList.remove('slide-exit-up', 'slide-exit-down');
+      slideAnimating = false;
+    }, 550);
+  }
+
+  function navigateSlide(direction) {
+    dismissOnboardingHint();
+    // If on demo super-slide, try to advance/retreat phases first
+    if (SLIDES[currentSlide].type === 'demo') {
+      const currentSlot = stepPhaseToSlot(demoStep, demoPhase);
+
+      if (direction > 0) {
+        if (animating) {
+          showStepInstant(demoStep, demoPhase);
+          return;
+        }
+        if (currentSlot < totalSlots - 1) {
+          const nextSlot = currentSlot + 1;
+          const { stepIndex, phaseIndex } = slotToStepPhase(nextSlot);
+          goToStepPhase(stepIndex, phaseIndex, true);
+          updateSlideNumber();
+          return;
+        }
+        // Past last slot — advance to next slide
+        goToSlide(currentSlide + 1, 1);
+        return;
+      } else {
+        if (animating) {
+          showStepInstant(demoStep, demoPhase);
+          return;
+        }
+        if (currentSlot > 0) {
+          const prevSlot = currentSlot - 1;
+          const { stepIndex, phaseIndex } = slotToStepPhase(prevSlot);
+          goToStepPhase(stepIndex, phaseIndex, true);
+          updateSlideNumber();
+          return;
+        }
+        // Before first slot — retreat to previous slide
+        goToSlide(currentSlide - 1, -1);
+        return;
+      }
+    }
+
+    // Regular slide navigation
+    goToSlide(currentSlide + direction, direction);
+  }
+
+  // --- Slide scroll helpers ---
+  function slideCanScroll(el) {
+    return el.scrollHeight > el.clientHeight + 2;
+  }
+
+  function slideAtBottom(el) {
+    return el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+  }
+
+  function slideAtTop(el) {
+    return el.scrollTop <= 2;
+  }
+
+  // --- Wheel delta accumulator (scroll-aware) ---
+  let wheelAccum = 0;
+  let wheelCooldown = false;
+  let wheelDecayTimer = null;
+  const WHEEL_THRESHOLD = 120;
+  let edgeHits = 0;
+  const EDGE_HITS_REQUIRED = 2;
+
+  document.addEventListener('wheel', (e) => {
+    if (wheelCooldown) { e.preventDefault(); return; }
+
+    const slideEl = SLIDES[currentSlide].el;
+    const canScroll = slideCanScroll(slideEl);
+    const goingDown = e.deltaY > 0;
+
+    if (canScroll) {
+      const atEdge = goingDown ? slideAtBottom(slideEl) : slideAtTop(slideEl);
+      if (!atEdge) {
+        // Let the browser scroll naturally within the slide
+        wheelAccum = 0;
+        edgeHits = 0;
+        return;
+      }
+      // At the edge — count hits before advancing
+      edgeHits++;
+      if (edgeHits < EDGE_HITS_REQUIRED) {
+        e.preventDefault();
+        return;
+      }
+    }
+
+    // No overflow, or at edge with enough hits — do slide navigation
+    e.preventDefault();
+    wheelAccum += e.deltaY;
+    if (Math.abs(wheelAccum) >= WHEEL_THRESHOLD) {
+      navigateSlide(wheelAccum > 0 ? 1 : -1);
+      wheelAccum = 0;
+      edgeHits = 0;
+      wheelCooldown = true;
+      setTimeout(() => { wheelCooldown = false; }, 600);
+    }
+    clearTimeout(wheelDecayTimer);
+    wheelDecayTimer = setTimeout(() => { wheelAccum = 0; edgeHits = 0; }, 200);
+  }, { passive: false });
+
+  // --- Unified keyboard handler (scroll-aware) ---
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+    const slideEl = SLIDES[currentSlide].el;
+    const canScroll = slideCanScroll(slideEl);
+
+    if (e.key === 'ArrowDown') {
+      if (canScroll && !slideAtBottom(slideEl)) return;
+      e.preventDefault();
+      navigateSlide(1);
+    } else if (e.key === 'ArrowUp') {
+      if (canScroll && !slideAtTop(slideEl)) return;
+      e.preventDefault();
+      navigateSlide(-1);
+    } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      navigateSlide(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      navigateSlide(-1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToSlide(0, -1);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToSlide(SLIDES.length - 1, 1);
+    }
+  });
+
+  // --- Touch swipe ---
+  let touchStartY = 0;
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => {
+    touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const dy = touchStartY - e.changedTouches[0].clientY;
+    const dx = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx)) {
+      navigateSlide(dy > 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // ============================
+  // PILL CLICK HANDLERS
+  // ============================
+  pills.forEach((pill, i) => {
+    pill.addEventListener('click', () => {
+      goToStepPhase(i, lastPhaseOf(i), false);
+      updateSlideNumber();
+    });
+  });
+
+  // ============================
+  // PROGRESS TIMELINE
+  // ============================
+  const progressDots = document.querySelectorAll('.progress-dot');
+
+  function updateProgressTimeline() {
+    progressDots.forEach((dot, i) => {
+      dot.classList.toggle('active', i === currentSlide);
+    });
+  }
+
+  progressDots.forEach(dot => {
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const target = parseInt(dot.dataset.slide, 10);
+      if (isNaN(target) || slideAnimating) return;
+
+      // If leaving demo slide, clean up panels
+      if (SLIDES[currentSlide].type === 'demo' && target !== currentSlide) {
+        hideSynthesisPanel();
+        hidePresentationPanel();
+        hideImplicationsPanel();
+      }
+
+      goToSlide(target);
+    });
+  });
+
+  // ============================
+  // CLICK TO ADVANCE
+  // ============================
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.bc-pill, .bc-step-name, .artifact-card, .synthesis-panel.visible, .presentation-panel.visible, .implications-panel.visible, .demo-terminal-body, .progress-dot, a, button, input, textarea, select')) return;
+    if (slideAnimating) return;
+    navigateSlide(1);
+  });
+
+  // ============================
+  // ONBOARDING HINT
+  // ============================
+  let hintDismissed = false;
+
+  function dismissOnboardingHint() {
+    if (hintDismissed) return;
+    hintDismissed = true;
+    const hint = document.getElementById('onboardingHint');
+    if (hint) hint.classList.add('hidden');
+  }
+
+  // ============================
+  // DEMO INITIALIZATION
+  // ============================
+  demoStep = 0;
+  demoPhase = -1;
+  demoTerminalContent.innerHTML = '';
+  demoTextContent.innerHTML = buildTextPanelHTML(DEMO_STEPS[0]);
+  hideSynthesisPanel();
+  hidePresentationPanel();
+  hideImplicationsPanel();
+
+})();
+</script>
+
+</body>
+</html>

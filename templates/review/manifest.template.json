@@ -1,0 +1,15 @@
+{
+  "review_id": "{{review_id}}",
+  "artifact_type": "{{artifact_type}}",
+  "domain": "{{domain_slug}}",
+  "status": "initialized",
+  "phase": "discovery",
+  "config": {
+    "levels": [],
+    "sections": [],
+    "perspectives": []
+  },
+  "issues": [],
+  "created_at": "{{timestamp}}",
+  "updated_at": "{{timestamp}}"
+}
